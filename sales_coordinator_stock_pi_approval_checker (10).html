@@ -1,0 +1,1971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evox Medical — PI Stock & Approval Checker (SS/169 Dec-26)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for sleek enterprise look */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Print styles for PI Slip Modal */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #print-modal-content, #print-modal-content * {
+                visibility: visible;
+            }
+            #print-modal-content {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-sm">
+                    <i class="fa-solid fa-kit-medical text-lg"></i>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">
+                            Evox Medical — PI Stock Checker
+                        </h1>
+                        <span id="active-sheet-badge" class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            SS/169 &bull; Live Sheet Verification
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 hidden sm:block">Zero-Exposure Blind PI Verification &amp; WC Area Dispatch Approval</p>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-2 sm:space-x-3">
+                <span id="live-clock" class="hidden xl:inline-flex items-center px-3 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-medium">
+                    <i class="fa-regular fa-clock mr-1.5 text-indigo-500"></i>
+                    <span id="clock-text">Dec 10, 2026</span>
+                </span>
+                <!-- Google Apps Script Setup & Connection Modal Button -->
+                <button onclick="openAppsScriptModal()" class="inline-flex items-center px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors" title="Configure Google Apps Script Web App URL & Copy Code.gs">
+                    <i class="fa-brands fa-google-drive mr-1.5 text-indigo-600"></i>
+                    <span id="sync-status-label">Connect Sheet Script</span>
+                </button>
+                <button onclick="syncCatalogFromSheet()" class="inline-flex items-center px-3 py-2 text-xs sm:text-sm font-medium rounded-xl text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors" title="Refresh Product Catalog & Qualitative Status from Latest MMM_YY Sheet">
+                    <i id="sync-spin-icon" class="fa-solid fa-arrows-rotate mr-1.5"></i>
+                    <span class="hidden sm:inline">Refresh Catalog</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Zero-Data Blind Verification Notice -->
+        <div class="bg-indigo-50/80 border border-indigo-200/80 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-900">
+            <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-shield-halved text-indigo-600"></i>
+                <span><strong>Zero-Data Blind Verification Active:</strong> No exact stock numbers are stored or transmitted to this browser. All PI checks are verified directly against your latest <code class="font-mono font-bold bg-white/80 px-1.5 py-0.5 rounded">MMM_YY</code> Google Sheet tab.</span>
+            </div>
+            <span id="sheet-connection-pill" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5"></span>Script URL Not Linked
+            </span>
+        </div>
+
+        <!-- KPI Dashboard Summary Cards (100% Count-Free) -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Active Monthly Sheet Tab -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Sheet Tab</p>
+                    <p id="kpi-active-tab" class="text-xl sm:text-2xl font-bold text-indigo-600 mt-1 font-mono">Dec_26</p>
+                    <p class="text-xs text-slate-500 mt-1">Auto-detected <span class="font-semibold text-slate-700">MMM_YY</span></p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-calendar-check"></i>
+                </div>
+            </div>
+
+            <!-- Catalog Models Monitored -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Catalog Models</p>
+                    <p id="kpi-total-skus" class="text-2xl sm:text-3xl font-bold text-slate-800 mt-1">16</p>
+                    <p class="text-xs text-slate-500 mt-1">Zone: <span class="font-semibold text-slate-700">WC area</span></p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-wheelchair"></i>
+                </div>
+            </div>
+
+            <!-- Current PI Verification Result -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">PI Verification</p>
+                    <p id="kpi-draft-status" class="text-lg sm:text-xl font-bold text-slate-800 mt-1.5">Pending Check</p>
+                    <p class="text-xs text-slate-500 mt-1"><span id="kpi-draft-items">0</span> line item(s)</p>
+                </div>
+                <div id="kpi-draft-icon-bg" class="w-11 h-11 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-shield-check"></i>
+                </div>
+            </div>
+
+            <!-- Approved PIs Logged -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Verified PIs Today</p>
+                    <p id="kpi-approved-pis" class="text-2xl sm:text-3xl font-bold text-emerald-600 mt-1">0</p>
+                    <p class="text-xs text-slate-500 mt-1">Cleared for PI issuance</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-file-circle-check"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Split-Screen Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- LEFT / PRIMARY SECTION: PI Stock Verification Desk (7 cols on lg) -->
+            <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <!-- Card Header -->
+                <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center space-x-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                        <h2 class="text-base font-bold text-slate-900">Proforma Invoice (PI) Verification Desk</h2>
+                    </div>
+                    <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100">
+                        Blind Sheet Check
+                    </span>
+                </div>
+
+                <div class="p-5 space-y-5">
+                    <!-- Client & PI Metadata Inputs -->
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                        <div class="sm:col-span-5">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="customer-name" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                                    Dealer / Hospital Name <span class="text-rose-500">*</span>
+                                </label>
+                                <span id="dealer-sheet-badge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-600">
+                                    Linked Sheet
+                                </span>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                                    <i class="fa-regular fa-building"></i>
+                                </span>
+                                <input type="text" id="customer-name" list="dealer-master-list" placeholder="Select or type linked dealer..."
+                                    oninput="markVerificationDirty()"
+                                    class="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all">
+                                <datalist id="dealer-master-list"></datalist>
+                            </div>
+                        </div>
+
+                        <div class="sm:col-span-4">
+                            <label for="pi-number" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+                                PI Reference Number
+                            </label>
+                            <div class="relative flex">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                                    <i class="fa-solid fa-hashtag"></i>
+                                </span>
+                                <input type="text" id="pi-number" value="PI-2026-1042"
+                                    class="w-full pl-9 pr-9 py-2.5 text-sm font-mono font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all">
+                                <button onclick="regeneratePiNumber()" title="Generate New PI Number" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-indigo-600">
+                                    <i class="fa-solid fa-arrows-rotate text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="sm:col-span-3">
+                            <label for="dispatch-priority" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+                                Dispatch Priority
+                            </label>
+                            <select id="dispatch-priority"
+                                class="w-full px-3 py-2.5 text-sm font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all">
+                                <option value="Standard">Standard</option>
+                                <option value="Urgent (Same Day)">Urgent</option>
+                                <option value="Scheduled">Scheduled</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Product Line Items Section -->
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                                Requested Wheelchair / Medical Models
+                            </label>
+                            <button onclick="addLineItem()" class="inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-xl text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors">
+                                <i class="fa-solid fa-plus mr-1.5"></i> Add Product Line
+                            </button>
+                        </div>
+
+                        <!-- Responsive Line Items Container -->
+                        <div id="pi-line-items-container" class="space-y-3">
+                            <!-- Line item rows injected via JS -->
+                        </div>
+                    </div>
+
+                    <!-- PI Summary & Live Verify Trigger Strip -->
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center space-x-4 text-xs text-slate-600">
+                            <span>Lines: <strong id="summary-line-count" class="text-slate-900">0</strong></span>
+                            <span>Requested Total: <strong id="summary-total-units" class="text-indigo-700">0 EA</strong></span>
+                        </div>
+                        <button id="btn-verify-stock" onclick="verifyPIWithSheet()" class="inline-flex items-center px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-all">
+                            <i id="verify-btn-icon" class="fa-solid fa-magnifying-glass-check mr-2"></i>
+                            <span id="verify-btn-text">Verify Stock in Sheet</span>
+                        </button>
+                    </div>
+
+                    <!-- REAL-TIME PI VERIFICATION DECISION BANNER -->
+                    <div id="decision-banner" class="rounded-2xl p-4 sm:p-5 border-2 transition-all duration-300 bg-slate-50 border-slate-200">
+                        <div class="flex items-start space-x-3.5">
+                            <div id="decision-icon-wrapper" class="w-10 h-10 rounded-xl bg-slate-600 text-white flex items-center justify-center flex-shrink-0 shadow-sm mt-0.5">
+                                <i id="decision-icon" class="fa-solid fa-circle-question text-lg"></i>
+                            </div>
+                            <div class="flex-grow">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span id="decision-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-slate-600 text-white">
+                                        AWAITING VERIFICATION
+                                    </span>
+                                    <span id="decision-timestamp" class="text-xs font-medium text-slate-500">
+                                        Click "Verify Stock in Sheet"
+                                    </span>
+                                </div>
+                                <h3 id="decision-title" class="text-base font-bold text-slate-900 mt-1.5">
+                                    Ready to Verify Requested Quantities Against Live Sheet
+                                </h3>
+                                <p id="decision-description" class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                                    Enter the required quantities above and click <strong>Verify Stock in Sheet</strong>. The Google Sheet will return an Approved or Shortfall decision without revealing exact inventory figures.
+                                </p>
+                                <!-- Detailed Blind Line Result List -->
+                                <ul id="decision-shortfall-list" class="hidden mt-2.5 space-y-1 text-xs font-medium bg-white/80 rounded-xl p-2.5 border border-black/5">
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons Footer -->
+                    <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t border-slate-100">
+                        <div class="flex items-center space-x-2">
+                            <button onclick="resetCheckerForm()" class="flex-1 sm:flex-none inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium rounded-xl text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 transition-colors">
+                                <i class="fa-solid fa-eraser mr-2 text-slate-400"></i> Clear Form
+                            </button>
+                            <button onclick="openPiSlipModal(null, true)" class="flex-1 sm:flex-none inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium rounded-xl text-slate-700 bg-slate-100 hover:bg-slate-200/80 transition-colors">
+                                <i class="fa-solid fa-print mr-2 text-slate-500"></i> Preview Slip
+                            </button>
+                        </div>
+
+                        <button id="btn-approve-pi" onclick="confirmAndLogPI()" disabled class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold rounded-xl text-slate-400 bg-slate-200 cursor-not-allowed transition-all">
+                            <i class="fa-solid fa-check-double mr-2"></i>
+                            <span id="btn-approve-text">Verify Stock First</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT / SECONDARY SECTION: Catalog Directory & Approved PI Log (5 cols on lg) -->
+            <aside class="lg:col-span-5 space-y-6">
+
+                <!-- Card 1: Catalog Directory (Zero Stock Figures Stored) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <i class="fa-solid fa-list-check text-indigo-600"></i>
+                            <h2 class="text-base font-bold text-slate-900">SS/169 Product Directory</h2>
+                        </div>
+                        <span class="text-xs font-medium text-slate-500">No Stock Numbers Stored</span>
+                    </div>
+
+                    <!-- Search Bar -->
+                    <div class="p-3.5 border-b border-slate-100 bg-white">
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-xs">
+                                <i class="fa-solid fa-search"></i>
+                            </span>
+                            <input type="text" id="inventory-search" placeholder="Search model (e.g., WC 101, WC 104A, QFresh)..." oninput="renderCatalogTable()"
+                                class="w-full pl-8 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+
+                    <!-- Catalog Scrollable Table -->
+                    <div class="overflow-x-auto max-h-[410px] overflow-y-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50 sticky top-0 z-10 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <tr>
+                                    <th class="py-2.5 px-3">Sr / Product Model</th>
+                                    <th class="py-2.5 px-2 text-center">Loc / UOM</th>
+                                    <th class="py-2.5 px-3 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-table-body" class="divide-y divide-slate-100 text-xs">
+                                <!-- Catalog rows injected via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Card 2: Recent PI Verification & Approval Log -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <i class="fa-solid fa-clock-rotate-left text-emerald-600"></i>
+                            <h2 class="text-base font-bold text-slate-900">PI Verification Log</h2>
+                        </div>
+                        <span id="log-count-badge" class="text-xs font-semibold px-2 py-0.5 rounded-lg bg-slate-200/70 text-slate-700">0</span>
+                    </div>
+
+                    <div id="pi-history-container" class="divide-y divide-slate-100 max-h-[280px] overflow-y-auto">
+                        <!-- History items injected via JS -->
+                    </div>
+                </div>
+
+            </aside>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-10 py-4">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+            <p>Evox Medical &bull; SS/169-Master Stock List (Auto <code class="font-mono">MMM_YY</code> Monthly Tab Sync)</p>
+            <p>Zero-Data Blind PI Verification Portal</p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification Container (Replaces alert()) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Modal 1: Google Apps Script Setup & Code.gs Modal -->
+    <div id="apps-script-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-brands fa-google-drive text-indigo-600 text-lg"></i>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Google Apps Script — Blind Sheet Verification (<code class="font-mono text-indigo-700">MMM_YY</code>)</h3>
+                        <p class="text-[11px] text-slate-500">Automatically detects the newest monthly tab (e.g. Dec_26, Jan_27) &amp; verifies PI requests server-side without exposing exact stock.</p>
+                    </div>
+                </div>
+                <button onclick="closeAppsScriptModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-5 text-xs sm:text-sm">
+                <!-- Step 1: Paste Deployed Web App URL & Two Google Sheet Links -->
+                <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-4 space-y-3">
+                    <div>
+                        <label for="apps-script-url-input" class="block text-xs font-bold uppercase tracking-wider text-indigo-900 mb-1">
+                            1. Deployed Google Apps Script Web App URL <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="url" id="apps-script-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                            class="w-full px-3.5 py-2 text-xs font-mono bg-white border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                            <label for="stock-sheet-id-input" class="block text-[11px] font-bold uppercase tracking-wider text-indigo-900 mb-1">
+                                2. Stock Google Sheet URL or ID (SS/169)
+                            </label>
+                            <input type="text" id="stock-sheet-id-input" placeholder="Paste Stock Sheet URL or ID..."
+                                class="w-full px-3 py-2 text-xs font-mono bg-white border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label for="dealer-sheet-id-input" class="block text-[11px] font-bold uppercase tracking-wider text-indigo-900 mb-1">
+                                3. Dealers Google Sheet URL or ID
+                            </label>
+                            <input type="text" id="dealer-sheet-id-input" placeholder="Paste Dealer Sheet URL or ID..."
+                                class="w-full px-3 py-2 text-xs font-mono bg-white border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                        <div class="flex items-center space-x-2">
+                            <label for="dealer-tab-input" class="text-[11px] font-semibold text-indigo-900 whitespace-nowrap">Dealer Tab Name:</label>
+                            <input type="text" id="dealer-tab-input" value="Sheet1" placeholder="Sheet1"
+                                class="w-36 px-2.5 py-1.5 text-xs bg-white border border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <button onclick="saveAppsScriptUrl()" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl whitespace-nowrap shadow-xs">
+                            Save &amp; Connect Both Sheets
+                        </button>
+                    </div>
+
+                    <p class="text-[11px] text-indigo-800">
+                        How to deploy: Open <strong>Extensions &rarr; Apps Script</strong> &rarr; Paste <code class="font-mono font-bold">Code.gs</code> below &rarr; <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>). You can paste the full URLs or IDs of both Google Sheets above.
+                    </p>
+                </div>
+
+                <!-- Step 2: Copy Code.gs -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Step 2: Copy <code class="font-mono text-indigo-600">Code.gs</code> into Google Apps Script</span>
+                        <button onclick="copyAppsScriptCode()" class="inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-lg text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200">
+                            <i class="fa-regular fa-copy mr-1.5"></i> Copy Code.gs
+                        </button>
+                    </div>
+                    <pre id="apps-script-code-block" class="bg-slate-900 text-slate-100 p-4 rounded-xl text-[11px] font-mono overflow-x-auto max-h-72 leading-relaxed select-all"></pre>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end">
+                <button onclick="closeAppsScriptModal()" class="px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-200/80 hover:bg-slate-200 rounded-xl">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: PI Approval Confirmation & Printable Slip Modal -->
+    <div id="pi-slip-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div id="print-modal-content" class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 no-print">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-file-invoice text-indigo-600"></i>
+                    <h3 class="text-base font-bold text-slate-900">Evox Medical — PI Stock Clearance Slip</h3>
+                </div>
+                <button onclick="closePiSlipModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div id="slip-body" class="p-6 overflow-y-auto space-y-5 text-sm">
+                <!-- Populated dynamically -->
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3 no-print">
+                <button onclick="copySlipSummary()" class="inline-flex items-center px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors">
+                    <i class="fa-regular fa-copy mr-2 text-indigo-600"></i> Copy Approval Text
+                </button>
+                <div class="flex items-center space-x-2">
+                    <button onclick="window.print()" class="inline-flex items-center px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors">
+                        <i class="fa-solid fa-print mr-2"></i> Print / Save PDF
+                    </button>
+                    <button onclick="closePiSlipModal()" class="px-4 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-slate-200/70 hover:bg-slate-200 rounded-xl">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // ==========================================
+        // 1. ZERO-STOCK CATALOG DIRECTORY (NO STOCK NUMBERS STORED IN CLIENT)
+        // ==========================================
+        const STORAGE_KEY_HISTORY = 'evox_ss169_blind_history_v1';
+        const STORAGE_KEY_SCRIPT_URL = 'evox_ss169_apps_script_url_v1';
+        const STORAGE_KEY_STOCK_SHEET_ID = 'evox_ss169_stock_sheet_id_v1';
+        const STORAGE_KEY_DEALER_SHEET_ID = 'evox_ss169_dealer_sheet_id_v1';
+        const STORAGE_KEY_DEALER_TAB = 'evox_ss169_dealer_tab_v1';
+        const STORAGE_KEY_CATALOG = 'evox_ss169_catalog_names_v2';
+        const STORAGE_KEY_DEALERS = 'evox_ss169_linked_dealers_v1';
+
+        // Main segment up to CPAP C09 (any new rows added in this segment in Google Sheets auto-sync)
+        const DEFAULT_CATALOG = [
+            { id: 'evox-1', srNo: 1, product: 'WC 101', uom: 'EA', loc: 'WC area' },
+            { id: 'evox-2', srNo: 2, product: 'WC 101M', uom: 'EA', loc: 'WC area' },
+            { id: 'evox-3', srNo: 3, product: 'WC 101A (Alumi-16")', uom: 'EA', loc: 'WC area' },
+            { id: 'evox-4', srNo: 4, product: 'WC 101UF', uom: 'EA', loc: 'WC area' },
+            { id: 'evox-5', srNo: 5, product: 'WC 101E', uom: 'EA', loc: 'WC area' },
+            { id: 'evox-6', srNo: 6, product: 'WC 102Me', uom: 'EA', loc: 'WC area' },
+            { id: 'evox-7', srNo: 7, product: 'WC 102Me (22")', uom: 'EA', loc: 'WC area' },
+            { id: 'evox-8', srNo: 8, product: 'WC 103', uom: 'EA', loc: 'WC area' },
+            { id: 'evox-9', srNo: 9, product: 'WC 103AE (14")', uom: 'EA', loc: 'WC area' },
+            { id: 'evox-10', srNo: 10, product: 'WC 103 (20")', uom: 'EA', loc: 'WC area' },
+            { id: 'evox-11', srNo: 11, product: 'WC 104R', uom: 'EA', loc: 'WC area' },
+            { id: 'evox-12', srNo: 12, product: 'WC 104A', uom: 'EA', loc: 'WC area' },
+            { id: 'evox-13', srNo: 13, product: 'WC 104S', uom: 'EA', loc: 'WC area' },
+            { id: 'evox-14', srNo: 14, product: 'WC 104MR', uom: 'EA', loc: 'WC area' },
+            { id: 'evox-15', srNo: 15, product: 'WC QFresh', uom: 'EA', loc: 'WC area' },
+            { id: 'evox-16', srNo: 16, product: 'WC 105', uom: 'EA', loc: 'WC area' },
+            { id: 'evox-17', srNo: 17, product: 'CPAP C09', uom: 'EA', loc: 'WC area' }
+        ];
+
+        // Seeded from your Dealers Google Sheet (Sheet1 -> Col A: Dealer Name), refreshed live on sync
+        const DEFAULT_DEALERS = [
+            'MAX HEALTH INDIA',
+            'EC Gear',
+            'ASHAPURA DISTRIBUTORS',
+            'k vamsi krishna',
+            'LIFE PLUS HEALTHCARE',
+            'A. R. Cunningham',
+            'Health Solutions',
+            'Care Medi Systems',
+            'SATGURU HOME HEALTH CARE SERVICES',
+            'ANANDI ENTERPRISES',
+            'NEW SURYA DISTRIBUTORS',
+            'Freedom Life enterprises',
+            'MEDICAL DISTRIBUTORS',
+            'AMEER AQDAS CHAUHAN',
+            'INDIAN BREATHE SYSTEM',
+            'Punmiya Distributor',
+            'N. L. HEALTHCARE KOLHAPUR -1',
+            'RUZAN Khambatta',
+            'Mobility Kart',
+            'LUNG MEDI TEC',
+            'ENSHRINE HEALTHCARE SYSTEMS',
+            'THE HEALTH STORE PRIVATE LIMITED',
+            'MEDSURE HEALTH STORE',
+            'ARUNDEV A.V',
+            'Sumit Bhalla',
+            'Lucky',
+            'AMAR ENGINEERING WORKS',
+            'KVN THESPIAN FILMS LLP'
+        ];
+
+        // Complete Google Apps Script (Code.gs) with auto MMM_YY sheet detection, CPAP C09 segment stop & linked Dealer Sheet
+        const GOOGLE_APPS_SCRIPT_SOURCE = `/**
+ * Evox Medical — SS/169 Master Stock List Blind PI Verifier (Code.gs)
+ * 1. Connects to TWO separate Google Sheets:
+ *    - Sheet 1: Stock Sheet (SS/169) -> auto-detects latest MMM_YY tab & stops at 'CPAP C09'.
+ *    - Sheet 2: Dealers Sheet ("Dealers", tab "Sheet1", Col A "Dealer Name").
+ * 2. Returns ONLY boolean/status eligibility — NEVER sends exact stock counts to the browser.
+ */
+
+const MONTH_INDEX = {
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+  jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12
+};
+
+const SEGMENT_END_PRODUCT = 'CPAP C09';
+
+// Optional hardcoded IDs (or configure directly in the HTML Setup Modal)
+const STOCK_SHEET_ID = 'PASTE_STOCK_SHEET_ID_HERE';
+const DEALER_SHEET_ID = 'PASTE_DEALER_SHEET_ID_HERE';
+const DEALER_SHEET_TAB = 'Sheet1'; // Matches your Dealers sheet tab ("Sheet1")
+const DEALER_NAME_COLUMN = 1; // Column A ("Dealer Name")
+const VERIFICATION_LOG_TAB = 'PI_Verification_Log';
+const ACTIVE_BLOCKS_TAB = 'PI_Active_Blocks';
+const BLOCK_DURATION_HOURS = 48;
+
+function getActive48HrBlocks(overrideDealerId) {
+  const cleanDealerId = extractSpreadsheetId(overrideDealerId) || extractSpreadsheetId(DEALER_SHEET_ID);
+  let targetSs = null;
+  try {
+    targetSs = cleanDealerId ? SpreadsheetApp.openById(cleanDealerId) : SpreadsheetApp.getActiveSpreadsheet();
+  } catch (e) {
+    targetSs = SpreadsheetApp.getActiveSpreadsheet();
+  }
+  if (!targetSs) return {};
+  try {
+    const blockSheet = targetSs.getSheetByName(ACTIVE_BLOCKS_TAB);
+    if (!blockSheet || blockSheet.getLastRow() < 2) return {};
+    const nowMs = new Date().getTime();
+    const lastRow = blockSheet.getLastRow();
+    const rows = blockSheet.getRange(2, 1, lastRow - 1, 8).getValues();
+    const activeByProduct = {};
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      if (String(row[7] || '').trim().toUpperCase() !== 'ACTIVE') continue;
+      const expiresAt = row[1] instanceof Date ? row[1].getTime() : new Date(row[1]).getTime();
+      if (isNaN(expiresAt) || nowMs >= expiresAt) {
+        blockSheet.getRange(i + 2, 8).setValue('EXPIRED');
+        continue;
+      }
+      const key = String(row[4] || '').trim().toLowerCase();
+      const qty = Number(row[5]) || 0;
+      if (!key || qty <= 0) continue;
+      if (!activeByProduct[key]) activeByProduct[key] = { totalBlockedQty: 0, holders: [] };
+      activeByProduct[key].totalBlockedQty += qty;
+      activeByProduct[key].holders.push({
+        piNumber: String(row[2] || 'UNKNOWN PI').trim(),
+        customerName: String(row[3] || 'Unspecified Party').trim(),
+        expiresAt: new Date(expiresAt).toISOString()
+      });
+    }
+    return activeByProduct;
+  } catch (err) {
+    return {};
+  }
+}
+
+function record48HrStockBlock(overrideDealerId, piPayload, sheetName) {
+  const cleanDealerId = extractSpreadsheetId(overrideDealerId) || extractSpreadsheetId(DEALER_SHEET_ID);
+  let targetSs = null;
+  try {
+    targetSs = cleanDealerId ? SpreadsheetApp.openById(cleanDealerId) : SpreadsheetApp.getActiveSpreadsheet();
+  } catch (e) {
+    targetSs = SpreadsheetApp.getActiveSpreadsheet();
+  }
+  if (!targetSs) return { ok: false, error: 'Missing Dealers Sheet ID' };
+  try {
+    let blockSheet = targetSs.getSheetByName(ACTIVE_BLOCKS_TAB);
+    if (!blockSheet) {
+      blockSheet = targetSs.insertSheet(ACTIVE_BLOCKS_TAB);
+      blockSheet.appendRow(['Blocked At', 'Expires At (48h)', 'PI Reference', 'Party / Dealer Name', 'Product Model', 'Blocked Qty', 'Stock Tab', 'Hold Status']);
+      blockSheet.getRange(1, 1, 1, 8).setFontWeight('bold').setBackground('#fef3c7');
+      blockSheet.setFrozenRows(1);
+    }
+    const blockedAt = new Date();
+    const expiresAt = new Date(blockedAt.getTime() + BLOCK_DURATION_HOURS * 60 * 60 * 1000);
+    const grouped = {};
+    (piPayload.items || []).forEach(item => {
+      const prod = String(item.product || '').trim();
+      if (prod) grouped[prod] = (grouped[prod] || 0) + (Number(item.reqQty) || 0);
+    });
+    Object.keys(grouped).forEach(prod => {
+      blockSheet.appendRow([blockedAt, expiresAt, piPayload.piNumber || 'UNSPECIFIED', piPayload.customerName || 'Unspecified Party', prod, grouped[prod], sheetName || '', 'ACTIVE']);
+    });
+    SpreadsheetApp.flush();
+    return { ok: true, expiresAt: expiresAt.toISOString(), sheetTitle: targetSs.getName() };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+function appendVerificationLogToDealerSheet(overrideDealerId, logEntry) {
+  const cleanDealerId = extractSpreadsheetId(overrideDealerId) || extractSpreadsheetId(DEALER_SHEET_ID);
+  if (!cleanDealerId) return { ok: false, error: 'Missing Dealers Sheet ID' };
+  try {
+    const dealerSs = SpreadsheetApp.openById(cleanDealerId);
+    let logSheet = dealerSs.getSheetByName(VERIFICATION_LOG_TAB);
+    if (!logSheet) {
+      logSheet = dealerSs.insertSheet(VERIFICATION_LOG_TAB);
+      logSheet.appendRow(['Timestamp', 'Stock Tab', 'Check Type', 'PI Reference', 'Party / Dealer Name', 'Dispatch Priority', 'Total Units', 'Requested Items & Result', 'Overall Status']);
+      logSheet.getRange(1, 1, 1, 9).setFontWeight('bold').setBackground('#eef2ff');
+      logSheet.setFrozenRows(1);
+    }
+    logSheet.appendRow([new Date(), logEntry.sheetName || '', logEntry.checkType || 'VERIFICATION CHECK', logEntry.piNumber || 'UNSPECIFIED', logEntry.customerName || 'UNSPECIFIED PARTY', logEntry.priority || 'Standard', logEntry.totalUnits || 0, logEntry.itemsSummary || '', logEntry.decisionLabel || '']);
+    return { ok: true, error: '' };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+function extractSpreadsheetId(idOrUrl) {
+  const raw = String(idOrUrl || '').trim();
+  if (!raw || raw.indexOf('PASTE_') === 0) return '';
+  const urlMatch = raw.match(/\\/spreadsheets\\/d\\/([a-zA-Z0-9-_]+)/);
+  return urlMatch ? urlMatch[1] : raw;
+}
+
+function openStockSpreadsheet(overrideStockId) {
+  const cleanId = extractSpreadsheetId(overrideStockId) || extractSpreadsheetId(STOCK_SHEET_ID);
+  if (cleanId) return SpreadsheetApp.openById(cleanId);
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (!active) throw new Error('Stock Spreadsheet ID not provided.');
+  return active;
+}
+
+function getLatestMonthlySheet(ss) {
+  const sheets = ss.getSheets();
+  let latestSheet = null;
+  let highestScore = -1;
+  sheets.forEach(sheet => {
+    const match = sheet.getName().trim().match(/^([a-zA-Z]{3})_(\\d{2})$/);
+    if (match) {
+      const m = MONTH_INDEX[match[1].toLowerCase()];
+      const y = parseInt(match[2], 10);
+      if (m) {
+        const score = (2000 + y) * 100 + m;
+        if (score > highestScore) {
+          highestScore = score;
+          latestSheet = sheet;
+        }
+      }
+    }
+  });
+  return latestSheet || sheets[0];
+}
+
+function readServerStockMap(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 3) return {};
+
+  const numCols = Math.min(sheet.getLastColumn(), 39);
+  const data = sheet.getRange(3, 1, lastRow - 2, numCols).getValues();
+  const stockMap = {};
+
+  for (let idx = 0; idx < data.length; idx++) {
+    const row = data[idx];
+    const productName = String(row[1] || '').trim();
+    if (!productName) continue;
+
+    const srNo = Number(row[0]) || (idx + 1);
+    const opening = Number(row[2]) || 0;
+    const uom = String(row[4] || 'EA').trim();
+    const faulty = Number(row[5]) || 0;
+    const sheetTotal = row[6];
+    const loc = String(row[7] || 'WC area').trim();
+
+    let dailyDispatched = 0;
+    for (let c = 8; c < numCols; c++) {
+      dailyDispatched += (Number(row[c]) || 0);
+    }
+
+    const netFree = (sheetTotal !== '' && !isNaN(Number(sheetTotal)))
+      ? Math.max(0, Number(sheetTotal))
+      : Math.max(0, opening - faulty - dailyDispatched);
+
+    stockMap[productName.toLowerCase()] = {
+      srNo: srNo,
+      product: productName,
+      uom: uom,
+      loc: loc,
+      netFree: netFree
+    };
+
+    if (productName.toLowerCase() === SEGMENT_END_PRODUCT.toLowerCase()) {
+      break;
+    }
+  }
+
+  return stockMap;
+}
+
+function fetchDealersFromLinkedSheet(overrideDealerId, overrideDealerTab) {
+  const cleanDealerId = extractSpreadsheetId(overrideDealerId) || extractSpreadsheetId(DEALER_SHEET_ID);
+  if (!cleanDealerId) {
+    return [];
+  }
+  try {
+    const dealerSs = SpreadsheetApp.openById(cleanDealerId);
+    const tabName = String(overrideDealerTab || DEALER_SHEET_TAB || 'Sheet1').trim();
+    const dealerSheet = dealerSs.getSheetByName(tabName) || dealerSs.getSheets()[0];
+    if (!dealerSheet) return [];
+
+    const lastRow = dealerSheet.getLastRow();
+    if (lastRow < 2) return [];
+
+    const values = dealerSheet.getRange(2, DEALER_NAME_COLUMN, lastRow - 1, 1).getDisplayValues();
+    const seen = {};
+    const dealers = [];
+    values.forEach(r => {
+      const name = String(r[0] || '').trim();
+      if (name && name.toLowerCase() !== 'dealer name' && !seen[name.toLowerCase()]) {
+        seen[name.toLowerCase()] = true;
+        dealers.push(name);
+      }
+    });
+    return dealers;
+  } catch (err) {
+    return [];
+  }
+}
+
+function doGet(e) {
+  const params = (e && e.parameter) ? e.parameter : {};
+  const ss = openStockSpreadsheet(params.stockSheetId);
+  const sheet = getLatestMonthlySheet(ss);
+  const stockMap = readServerStockMap(sheet);
+  const dealers = fetchDealersFromLinkedSheet(params.dealerSheetId, params.dealerTab);
+
+  const catalog = Object.keys(stockMap).map(key => ({
+    id: 'evox-' + stockMap[key].srNo,
+    srNo: stockMap[key].srNo,
+    product: stockMap[key].product,
+    uom: stockMap[key].uom,
+    loc: stockMap[key].loc
+  }));
+
+  return ContentService
+    .createTextOutput(JSON.stringify({
+      ok: true,
+      sheetName: sheet.getName(),
+      catalog: catalog,
+      dealers: dealers
+    }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    const payload = JSON.parse(e.postData.contents);
+    const action = payload.action || 'verify';
+    const ss = openStockSpreadsheet(payload.stockSheetId);
+    const sheet = getLatestMonthlySheet(ss);
+    const stockMap = readServerStockMap(sheet);
+    const activeBlocksMap = getActive48HrBlocks(payload.dealerSheetId);
+
+    const demandByProduct = {};
+    (payload.items || []).forEach(item => {
+      const key = String(item.product || '').trim().toLowerCase();
+      if (!key) return;
+      demandByProduct[key] = (demandByProduct[key] || 0) + (Number(item.reqQty) || 0);
+    });
+
+    let hasOutOfStock = false;
+    let hasExceedsStock = false;
+    const lineResults = [];
+
+    Object.keys(demandByProduct).forEach(key => {
+      const reqQty = demandByProduct[key];
+      const record = stockMap[key];
+      const activeHold = activeBlocksMap[key] || { totalBlockedQty: 0, holders: [] };
+      const rawFree = record ? record.netFree : 0;
+      const effectiveAvailable = Math.max(0, rawFree - activeHold.totalBlockedQty);
+
+      if (!record || effectiveAvailable <= 0) {
+        hasOutOfStock = true;
+        lineResults.push({
+          product: record ? record.product : key,
+          reqQty: reqQty,
+          lineStatus: 'OUT_OF_STOCK',
+          blockedByPIs: activeHold.holders
+        });
+      } else if (effectiveAvailable < reqQty) {
+        hasExceedsStock = true;
+        lineResults.push({
+          product: record.product,
+          reqQty: reqQty,
+          lineStatus: 'EXCEEDS_STOCK',
+          blockedByPIs: activeHold.holders
+        });
+      } else {
+        lineResults.push({
+          product: record.product,
+          reqQty: reqQty,
+          lineStatus: 'SUFFICIENT',
+          blockedByPIs: activeHold.holders
+        });
+      }
+    });
+
+    const overallStatus = hasOutOfStock
+      ? 'REJECTED'
+      : (hasExceedsStock ? 'PARTIAL' : 'APPROVED');
+
+    let holdExpiresAt = '';
+    let holdSaved = false;
+    let holdError = '';
+    if (action === 'approve' && overallStatus === 'APPROVED') {
+      const holdRes = record48HrStockBlock(payload.dealerSheetId, payload, sheet.getName());
+      if (holdRes && holdRes.ok) {
+        holdExpiresAt = holdRes.expiresAt;
+        holdSaved = true;
+      } else {
+        holdError = (holdRes && holdRes.error) ? holdRes.error : 'Failed to save 48h block';
+      }
+    }
+
+    const decisionLabel = overallStatus === 'APPROVED'
+      ? (action === 'approve' ? 'APPROVED — STOCK BLOCKED FOR 48H' : 'APPROVED (ELIGIBLE FOR PI)')
+      : (overallStatus === 'PARTIAL' ? 'BLOCKED — EXCEEDS STOCK' : 'BLOCKED — OUT OF STOCK');
+
+    const lineSummary = lineResults
+      .map(r => {
+        const holdNote = (r.lineStatus !== 'SUFFICIENT' && r.blockedByPIs && r.blockedByPIs.length > 0)
+          ? ' (Held by: ' + r.blockedByPIs.map(h => h.piNumber + ' - ' + h.customerName).join('; ') + ')'
+          : '';
+        return r.product + ' x' + r.reqQty + ' [' + r.lineStatus + ']' + holdNote;
+      })
+      .join(', ');
+
+    const dealerLogResult = appendVerificationLogToDealerSheet(payload.dealerSheetId, {
+      sheetName: sheet.getName(),
+      checkType: action === 'approve' ? 'FINAL PI CONFIRMATION (48H HOLD)' : 'STOCK CHECK',
+      piNumber: payload.piNumber || '',
+      customerName: payload.customerName || 'Unspecified Party',
+      priority: payload.priority || 'Standard',
+      totalUnits: payload.totalUnits || 0,
+      itemsSummary: lineSummary,
+      decisionLabel: decisionLabel
+    });
+
+    return ContentService
+      .createTextOutput(JSON.stringify({
+        ok: true,
+        sheetName: sheet.getName(),
+        status: overallStatus,
+        holdSaved: holdSaved,
+        holdError: holdError,
+        holdExpiresAt: holdExpiresAt,
+        lineResults: lineResults,
+        loggedToDealerSheet: Boolean(dealerLogResult && dealerLogResult.ok),
+        dealerLogError: dealerLogResult && dealerLogResult.error ? dealerLogResult.error : ''
+      }))
+      .setMimeType(ContentService.MimeType.JSON);
+
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: err.message }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    try { lock.releaseLock(); } catch (ignore) {}
+  }
+}`;
+
+        let catalog = [];
+        let linkedDealers = [];
+        let piHistory = [];
+        let draftLineItems = [];
+        let lastVerificationResult = null;
+        let activeSheetName = 'Dec_26';
+        let appsScriptUrl = '';
+        let stockSheetId = '';
+        let dealerSheetId = '';
+        let dealerTabName = 'Sheet1';
+        let activeSlipTextForClipboard = '';
+
+        function loadState() {
+            try {
+                const savedCatalog = localStorage.getItem(STORAGE_KEY_CATALOG);
+                const savedDealers = localStorage.getItem(STORAGE_KEY_DEALERS);
+                const savedHist = localStorage.getItem(STORAGE_KEY_HISTORY);
+                const savedUrl = localStorage.getItem(STORAGE_KEY_SCRIPT_URL);
+                const savedStockId = localStorage.getItem(STORAGE_KEY_STOCK_SHEET_ID);
+                const savedDealerId = localStorage.getItem(STORAGE_KEY_DEALER_SHEET_ID);
+                const savedDealerTab = localStorage.getItem(STORAGE_KEY_DEALER_TAB);
+
+                catalog = savedCatalog ? JSON.parse(savedCatalog) : JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+                linkedDealers = savedDealers ? JSON.parse(savedDealers) : JSON.parse(JSON.stringify(DEFAULT_DEALERS));
+                piHistory = savedHist ? JSON.parse(savedHist) : [];
+                appsScriptUrl = savedUrl || '';
+                stockSheetId = savedStockId || '';
+                dealerSheetId = savedDealerId || '';
+                dealerTabName = savedDealerTab || 'Sheet1';
+            } catch (e) {
+                catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+                linkedDealers = JSON.parse(JSON.stringify(DEFAULT_DEALERS));
+                piHistory = [];
+                appsScriptUrl = '';
+                stockSheetId = '';
+                dealerSheetId = '';
+                dealerTabName = 'Sheet1';
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY_CATALOG, JSON.stringify(catalog));
+                localStorage.setItem(STORAGE_KEY_DEALERS, JSON.stringify(linkedDealers));
+                localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(piHistory));
+                localStorage.setItem(STORAGE_KEY_SCRIPT_URL, appsScriptUrl);
+                localStorage.setItem(STORAGE_KEY_STOCK_SHEET_ID, stockSheetId);
+                localStorage.setItem(STORAGE_KEY_DEALER_SHEET_ID, dealerSheetId);
+                localStorage.setItem(STORAGE_KEY_DEALER_TAB, dealerTabName);
+            } catch (e) {
+                console.error('Error saving state:', e);
+            }
+        }
+
+        // ==========================================
+        // 2. INITIALIZATION & CONNECTION UI
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            updateClock();
+            setInterval(updateClock, 30000);
+
+            document.getElementById('apps-script-code-block').textContent = GOOGLE_APPS_SCRIPT_SOURCE;
+            document.getElementById('apps-script-url-input').value = appsScriptUrl;
+            document.getElementById('stock-sheet-id-input').value = stockSheetId;
+            document.getElementById('dealer-sheet-id-input').value = dealerSheetId;
+            document.getElementById('dealer-tab-input').value = dealerTabName;
+
+            draftLineItems = [
+                { rowId: generateId(), skuId: catalog[0]?.id || '', qty: 5 },
+                { rowId: generateId(), skuId: catalog[11]?.id || '', qty: 4 }
+            ];
+
+            updateConnectionBadges();
+            renderAll();
+
+            if (appsScriptUrl) {
+                syncCatalogFromSheet(true);
+            }
+        });
+
+        function updateClock() {
+            const now = new Date();
+            const options = { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' };
+            const clockEl = document.getElementById('clock-text');
+            if (clockEl) {
+                clockEl.textContent = now.toLocaleDateString('en-US', options);
+            }
+        }
+
+        function generateId() {
+            return 'row-' + Math.random().toString(36).substring(2, 9);
+        }
+
+        function updateConnectionBadges() {
+            const pill = document.getElementById('sheet-connection-pill');
+            const label = document.getElementById('sync-status-label');
+            const activeBadge = document.getElementById('active-sheet-badge');
+            const kpiTab = document.getElementById('kpi-active-tab');
+
+            kpiTab.textContent = activeSheetName;
+            activeBadge.textContent = `SS/169 • Tab: ${activeSheetName}`;
+
+            if (appsScriptUrl) {
+                pill.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
+                pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>Connected (${activeSheetName})`;
+                label.textContent = 'Sheet Connected';
+            } else {
+                pill.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800';
+                pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5"></span>Connect Apps Script`;
+                label.textContent = 'Connect Sheet Script';
+            }
+        }
+
+        function renderAll() {
+            renderDealerDatalist();
+            renderLineItems();
+            updateSummaryCounts();
+            renderCatalogTable();
+            renderHistoryLog();
+            updateKPIs();
+        }
+
+        function renderDealerDatalist() {
+            const datalist = document.getElementById('dealer-master-list');
+            const badge = document.getElementById('dealer-sheet-badge');
+            if (!datalist) return;
+
+            datalist.innerHTML = linkedDealers
+                .map(name => `<option value="${name.replace(/"/g, '&quot;')}"></option>`)
+                .join('');
+
+            if (badge) {
+                badge.textContent = linkedDealers.length > 0
+                    ? `${linkedDealers.length} Linked Dealers`
+                    : 'Dealer Sheet Ready';
+            }
+        }
+
+        function addLineItem(preselectedSkuId = null) {
+            const defaultSku = preselectedSkuId || (catalog[0] ? catalog[0].id : '');
+            draftLineItems.push({
+                rowId: generateId(),
+                skuId: defaultSku,
+                qty: 1
+            });
+            markVerificationDirty();
+            renderLineItems();
+            updateSummaryCounts();
+        }
+
+        function removeLineItem(rowId) {
+            if (draftLineItems.length <= 1) {
+                showToast('At least one product line is required in a PI.', 'warning');
+                return;
+            }
+            draftLineItems = draftLineItems.filter(item => item.rowId !== rowId);
+            markVerificationDirty();
+            renderLineItems();
+            updateSummaryCounts();
+        }
+
+        function handleLineSkuChange(rowId, newSkuId) {
+            const item = draftLineItems.find(i => i.rowId === rowId);
+            if (item) {
+                item.skuId = newSkuId;
+                markVerificationDirty();
+                renderLineItems();
+                updateSummaryCounts();
+            }
+        }
+
+        function handleLineQtyChange(rowId, newQty) {
+            const item = draftLineItems.find(i => i.rowId === rowId);
+            if (item) {
+                const parsed = parseInt(newQty, 10);
+                item.qty = isNaN(parsed) || parsed < 1 ? 1 : parsed;
+                markVerificationDirty();
+                updateSummaryCounts();
+            }
+        }
+
+        function markVerificationDirty() {
+            lastVerificationResult = null;
+            const banner = document.getElementById('decision-banner');
+            const iconWrap = document.getElementById('decision-icon-wrapper');
+            const icon = document.getElementById('decision-icon');
+            const badge = document.getElementById('decision-badge');
+            const statusNote = document.getElementById('decision-timestamp');
+            const title = document.getElementById('decision-title');
+            const desc = document.getElementById('decision-description');
+            const list = document.getElementById('decision-shortfall-list');
+            const approveBtn = document.getElementById('btn-approve-pi');
+            const approveBtnText = document.getElementById('btn-approve-text');
+
+            banner.className = 'rounded-2xl p-4 sm:p-5 border-2 transition-all duration-300 bg-slate-50 border-slate-200';
+            iconWrap.className = 'w-10 h-10 rounded-xl bg-slate-600 text-white flex items-center justify-center flex-shrink-0 shadow-sm mt-0.5';
+            icon.className = 'fa-solid fa-circle-question text-lg';
+            badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-slate-600 text-white';
+            badge.textContent = 'AWAITING VERIFICATION';
+            statusNote.className = 'text-xs font-medium text-slate-500';
+            statusNote.textContent = 'Click "Verify Stock in Sheet"';
+            title.className = 'text-base font-bold text-slate-900 mt-1.5';
+            title.textContent = 'Ready to Verify Requested Quantities Against Live Sheet';
+            desc.className = 'text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed';
+            desc.innerHTML = 'Click <strong>Verify Stock in Sheet</strong> to check eligibility against the latest <code class="font-mono font-semibold">' + activeSheetName + '</code> sheet tab without exposing exact inventory figures.';
+            list.classList.add('hidden');
+
+            approveBtn.disabled = true;
+            approveBtn.className = 'inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold rounded-xl text-slate-400 bg-slate-200 cursor-not-allowed transition-all';
+            approveBtnText.textContent = 'Verify Stock First';
+
+            updateDraftKPI(null);
+        }
+
+        function updateSummaryCounts() {
+            const totalUnits = draftLineItems.reduce((sum, l) => sum + (l.qty || 0), 0);
+            document.getElementById('summary-line-count').textContent = draftLineItems.length;
+            document.getElementById('summary-total-units').textContent = `${totalUnits} EA`;
+            document.getElementById('kpi-draft-items').textContent = draftLineItems.length;
+        }
+
+        function renderLineItems() {
+            const container = document.getElementById('pi-line-items-container');
+            container.innerHTML = '';
+
+            const lineStatusMap = {};
+            if (lastVerificationResult && Array.isArray(lastVerificationResult.lineResults)) {
+                lastVerificationResult.lineResults.forEach(r => {
+                    lineStatusMap[r.product.toLowerCase()] = r;
+                });
+            }
+
+            draftLineItems.forEach((line, index) => {
+                const product = catalog.find(p => p.id === line.skuId) || catalog[0];
+                if (!product) return;
+
+                const lineEval = lineStatusMap[product.product.toLowerCase()];
+                const verifiedState = lineEval ? lineEval.lineStatus : null;
+                const holders = (lineEval && Array.isArray(lineEval.blockedByPIs)) ? lineEval.blockedByPIs : [];
+                let statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600"><i class="fa-regular fa-clock mr-1"></i>Not Yet Verified</span>`;
+                let rowBorderClass = 'border-slate-200 bg-slate-50/50';
+                let holdBannerHtml = '';
+
+                if (verifiedState === 'SUFFICIENT') {
+                    statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-700"><i class="fa-solid fa-check mr-1"></i>Verified Available</span>`;
+                    rowBorderClass = 'border-emerald-200 bg-emerald-50/30';
+                } else if (verifiedState === 'EXCEEDS_STOCK') {
+                    statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-800"><i class="fa-solid fa-triangle-exclamation mr-1"></i>${holders.length > 0 ? 'Blocked by Active PI Hold' : 'Exceeds Available Stock'}</span>`;
+                    rowBorderClass = 'border-amber-200 bg-amber-50/30';
+                } else if (verifiedState === 'OUT_OF_STOCK') {
+                    statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-100 text-rose-700"><i class="fa-solid fa-lock mr-1"></i>${holders.length > 0 ? 'Reserved / Blocked (48h)' : 'Out of Stock'}</span>`;
+                    rowBorderClass = 'border-rose-200 bg-rose-50/30';
+                }
+
+                if (verifiedState && verifiedState !== 'SUFFICIENT' && holders.length > 0) {
+                    const holderBadges = holders.map(h => {
+                        const expLabel = h.expiresAt
+                            ? new Date(h.expiresAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                            : '48h';
+                        return `<span class="inline-flex items-center px-2 py-0.5 rounded bg-white border border-amber-300 text-[11px] font-semibold text-slate-800"><i class="fa-solid fa-lock text-amber-600 mr-1"></i>${h.piNumber} (${h.customerName}) &bull; Releases ${expLabel}</span>`;
+                    }).join(' ');
+                    holdBannerHtml = `<div class="pt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-amber-900"><span class="font-semibold">48h Hold By:</span> ${holderBadges}</div>`;
+                }
+
+                // Options contain ONLY Sr. No. and Product Name (zero stock hints)
+                const optionsHtml = catalog.map(inv => {
+                    const selected = inv.id === product.id ? 'selected' : '';
+                    return `<option value="${inv.id}" ${selected}>#${inv.srNo} — ${inv.product}</option>`;
+                }).join('');
+
+                const rowHtml = `
+                    <div class="p-3.5 rounded-xl border ${rowBorderClass} transition-colors space-y-2.5">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                            <div class="flex-grow">
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                                    Line #${index + 1} — SS/169 Product Model
+                                </label>
+                                <select onchange="handleLineSkuChange('${line.rowId}', this.value)"
+                                    class="w-full px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                                    ${optionsHtml}
+                                </select>
+                            </div>
+
+                            <div class="w-full sm:w-28 flex-shrink-0">
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                                    Req. Qty (${product.uom})
+                                </label>
+                                <input type="number" min="1" value="${line.qty}"
+                                    oninput="handleLineQtyChange('${line.rowId}', this.value)"
+                                    class="w-full px-3 py-2 text-xs sm:text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                            </div>
+
+                            <div class="flex items-end justify-end sm:pt-4">
+                                <button onclick="removeLineItem('${line.rowId}')" title="Remove line item"
+                                    class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors">
+                                    <i class="fa-solid fa-trash-can text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60 text-xs">
+                            <div class="flex items-center space-x-3 text-slate-500">
+                                <span>Loc: <strong class="text-slate-700">${product.loc}</strong></span>
+                                <span>&bull;</span>
+                                <span>UOM: <strong class="text-slate-700">${product.uom}</strong></span>
+                            </div>
+                            <div>
+                                ${statusBadge}
+                            </div>
+                        </div>
+                        ${holdBannerHtml}
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', rowHtml);
+            });
+        }
+
+        function buildCurrentPayload(actionName) {
+            const customerName = document.getElementById('customer-name').value.trim();
+            const piNumber = document.getElementById('pi-number').value.trim() || 'PI-DRAFT';
+            const priority = document.getElementById('dispatch-priority').value;
+
+            let totalUnits = 0;
+            const items = draftLineItems.map(line => {
+                const product = catalog.find(p => p.id === line.skuId) || catalog[0];
+                totalUnits += line.qty;
+                return {
+                    srNo: product.srNo,
+                    product: product.product,
+                    reqQty: line.qty,
+                    uom: product.uom,
+                    loc: product.loc
+                };
+            });
+
+            return {
+                action: actionName,
+                stockSheetId,
+                dealerSheetId,
+                piNumber,
+                customerName,
+                priority,
+                totalUnits,
+                items
+            };
+        }
+
+        async function verifyPIWithSheet() {
+            if (!appsScriptUrl) {
+                openAppsScriptModal();
+                showToast('Please paste your Google Apps Script Web App URL to verify live sheet stock.', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('btn-verify-stock');
+            const icon = document.getElementById('verify-btn-icon');
+            const text = document.getElementById('verify-btn-text');
+
+            btn.disabled = true;
+            icon.className = 'fa-solid fa-spinner fa-spin mr-2';
+            text.textContent = 'Verifying in Sheet...';
+
+            try {
+                const payload = buildCurrentPayload('verify');
+                const response = await fetch(appsScriptUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+
+                if (!result.ok) {
+                    throw new Error(result.error || 'Verification failed');
+                }
+
+                if (result.sheetName) {
+                    activeSheetName = result.sheetName;
+                    updateConnectionBadges();
+                }
+
+                lastVerificationResult = {
+                    ...payload,
+                    status: result.status,
+                    lineResults: result.lineResults || []
+                };
+
+                renderLineItems();
+                applyVerificationDecisionUI(lastVerificationResult);
+                updateDraftKPI(lastVerificationResult);
+
+                // Also record every verification check (Approved or Blocked) in local history log
+                const now = new Date();
+                const formattedTime = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                                      ' • ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                piHistory.unshift({
+                    id: 'CHK-' + Math.floor(1000 + Math.random() * 9000),
+                    piNumber: payload.piNumber,
+                    customerName: payload.customerName || 'Unspecified Party',
+                    priority: payload.priority,
+                    sheetTab: result.sheetName || activeSheetName,
+                    timestamp: formattedTime,
+                    status: result.status,
+                    checkType: 'STOCK CHECK',
+                    totalUnits: payload.totalUnits,
+                    items: payload.items
+                });
+                saveState();
+                renderHistoryLog();
+
+                const logNote = result.loggedToDealerSheet ? ' & logged to Dealers sheet' : '';
+                showToast(`Verified on "${activeSheetName}" (${result.status})${logNote}!`, result.status === 'APPROVED' ? 'success' : 'warning');
+            } catch (err) {
+                console.error(err);
+                showToast('Sheet verification failed: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                icon.className = 'fa-solid fa-magnifying-glass-check mr-2';
+                text.textContent = 'Verify Stock in Sheet';
+            }
+        }
+
+        function applyVerificationDecisionUI(evalData) {
+            const banner = document.getElementById('decision-banner');
+            const iconWrap = document.getElementById('decision-icon-wrapper');
+            const icon = document.getElementById('decision-icon');
+            const badge = document.getElementById('decision-badge');
+            const statusNote = document.getElementById('decision-timestamp');
+            const title = document.getElementById('decision-title');
+            const desc = document.getElementById('decision-description');
+            const list = document.getElementById('decision-shortfall-list');
+            const approveBtn = document.getElementById('btn-approve-pi');
+            const approveBtnText = document.getElementById('btn-approve-text');
+
+            banner.className = 'rounded-2xl p-4 sm:p-5 border-2 transition-all duration-300';
+            iconWrap.className = 'w-10 h-10 rounded-xl text-white flex items-center justify-center flex-shrink-0 shadow-sm mt-0.5';
+            badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold uppercase tracking-wider text-white';
+
+            if (evalData.status === 'APPROVED') {
+                banner.classList.add('bg-emerald-50/90', 'border-emerald-300');
+                iconWrap.classList.add('bg-emerald-600');
+                icon.className = 'fa-solid fa-circle-check text-lg';
+                badge.classList.add('bg-emerald-600');
+                badge.textContent = 'APPROVED FOR PI';
+                statusNote.className = 'text-xs font-semibold text-emerald-700';
+                statusNote.textContent = `Verified on ${activeSheetName}`;
+                title.className = 'text-base font-bold text-emerald-950 mt-1.5';
+                title.textContent = 'Stock Verified — Approved for Proforma Invoice';
+                desc.className = 'text-xs sm:text-sm text-emerald-800 mt-1 leading-relaxed';
+                desc.textContent = 'All requested Evox Medical models passed live sheet eligibility (accounting for active 48-hour PI holds). Confirming will lock this stock for 48 hours.';
+                list.classList.add('hidden');
+
+                approveBtn.disabled = false;
+                approveBtn.className = 'inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold rounded-xl text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm shadow-emerald-600/20 transition-all';
+                approveBtnText.textContent = 'Confirm & Block Stock (48h)';
+
+            } else if (evalData.status === 'PARTIAL') {
+                banner.classList.add('bg-amber-50/90', 'border-amber-300');
+                iconWrap.classList.add('bg-amber-500');
+                icon.className = 'fa-solid fa-triangle-exclamation text-lg';
+                badge.classList.add('bg-amber-600');
+                badge.textContent = 'EXCEEDS AVAILABLE STOCK — HOLD';
+                statusNote.className = 'text-xs font-semibold text-amber-800';
+                statusNote.textContent = `Verified on ${activeSheetName}`;
+                title.className = 'text-base font-bold text-amber-950 mt-1.5';
+                title.textContent = 'Requested Quantity Exceeds Unblocked Free Stock';
+                desc.className = 'text-xs sm:text-sm text-amber-900 mt-1 leading-relaxed';
+                desc.textContent = 'One or more items exceed available unblocked stock (including active 48-hour holds from prior PIs).';
+
+                const flagged = (evalData.lineResults || []).filter(r => r.lineStatus !== 'SUFFICIENT');
+                list.classList.remove('hidden');
+                list.innerHTML = flagged.map(f => {
+                    const holdList = (f.blockedByPIs && f.blockedByPIs.length > 0)
+                        ? `<div class="text-[11px] text-amber-800 mt-0.5"><i class="fa-solid fa-lock mr-1"></i>Blocked by PI(s): <strong>${f.blockedByPIs.map(h => `${h.piNumber} (${h.customerName})`).join(', ')}</strong></div>`
+                        : '';
+                    return `
+                    <li class="py-1 border-b border-amber-200/50 last:border-0">
+                        <div class="flex items-center justify-between gap-2 text-amber-900">
+                            <span><strong>${f.product}</strong> (Req: ${f.reqQty} EA)</span>
+                            <span class="font-mono font-bold text-amber-700">${f.lineStatus === 'OUT_OF_STOCK' ? 'UNAVAILABLE / BLOCKED' : 'EXCEEDS UNBLOCKED STOCK'}</span>
+                        </div>
+                        ${holdList}
+                    </li>`;
+                }).join('');
+
+                approveBtn.disabled = true;
+                approveBtn.className = 'inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold rounded-xl text-slate-400 bg-slate-200 cursor-not-allowed';
+                approveBtnText.textContent = 'Blocked — Adjust Qty & Re-Verify';
+
+            } else {
+                banner.classList.add('bg-rose-50/90', 'border-rose-300');
+                iconWrap.classList.add('bg-rose-600');
+                icon.className = 'fa-solid fa-circle-xmark text-lg';
+                badge.classList.add('bg-rose-600');
+                badge.textContent = 'REJECTED — STOCK UNAVAILABLE / BLOCKED';
+                statusNote.className = 'text-xs font-semibold text-rose-700';
+                statusNote.textContent = `Verified on ${activeSheetName}`;
+                title.className = 'text-base font-bold text-rose-950 mt-1.5';
+                title.textContent = 'Cannot Approve PI — Model(s) Out of Stock or Held by Active PI';
+                desc.className = 'text-xs sm:text-sm text-rose-800 mt-1 leading-relaxed';
+                desc.textContent = 'One or more requested models have zero unblocked stock available. See active 48-hour PI holds below if applicable.';
+
+                const flagged = (evalData.lineResults || []).filter(r => r.lineStatus !== 'SUFFICIENT');
+                list.classList.remove('hidden');
+                list.innerHTML = flagged.map(f => {
+                    const holdList = (f.blockedByPIs && f.blockedByPIs.length > 0)
+                        ? `<div class="text-[11px] text-rose-800 mt-0.5"><i class="fa-solid fa-lock mr-1"></i>Blocked for 48h by: <strong>${f.blockedByPIs.map(h => `${h.piNumber} (${h.customerName})`).join(', ')}</strong></div>`
+                        : '';
+                    return `
+                    <li class="py-1 border-b border-rose-200/50 last:border-0">
+                        <div class="flex items-center justify-between gap-2 text-rose-900">
+                            <span><strong>${f.product}</strong> (Req: ${f.reqQty} EA)</span>
+                            <span class="font-mono font-bold text-rose-700">${f.blockedByPIs && f.blockedByPIs.length > 0 ? 'BLOCKED BY ACTIVE PI' : 'OUT OF STOCK'}</span>
+                        </div>
+                        ${holdList}
+                    </li>`;
+                }).join('');
+
+                approveBtn.disabled = true;
+                approveBtn.className = 'inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold rounded-xl text-slate-400 bg-slate-200 cursor-not-allowed';
+                approveBtnText.textContent = 'Blocked — Adjust Qty & Re-Verify';
+            }
+        }
+
+        function updateDraftKPI(evalData) {
+            const statusEl = document.getElementById('kpi-draft-status');
+            const iconBg = document.getElementById('kpi-draft-icon-bg');
+            iconBg.className = 'w-11 h-11 rounded-xl flex items-center justify-center text-lg';
+
+            if (!evalData) {
+                statusEl.textContent = 'Pending Check';
+                statusEl.className = 'text-lg sm:text-xl font-bold text-slate-800 mt-1.5';
+                iconBg.classList.add('bg-slate-100', 'text-slate-600');
+            } else if (evalData.status === 'APPROVED') {
+                statusEl.textContent = 'Approved';
+                statusEl.className = 'text-lg sm:text-xl font-bold text-emerald-600 mt-1.5';
+                iconBg.classList.add('bg-emerald-50', 'text-emerald-600');
+            } else if (evalData.status === 'PARTIAL') {
+                statusEl.textContent = 'Exceeds Stock';
+                statusEl.className = 'text-lg sm:text-xl font-bold text-amber-600 mt-1.5';
+                iconBg.classList.add('bg-amber-50', 'text-amber-600');
+            } else {
+                statusEl.textContent = 'Out of Stock';
+                statusEl.className = 'text-lg sm:text-xl font-bold text-rose-600 mt-1.5';
+                iconBg.classList.add('bg-rose-50', 'text-rose-600');
+            }
+        }
+
+        // ==========================================
+        // 4. CONFIRM & LOG APPROVED PI TO SHEET
+        // ==========================================
+        async function confirmAndLogPI() {
+            if (!lastVerificationResult || lastVerificationResult.status !== 'APPROVED') {
+                showToast('Please run "Verify Stock in Sheet" and ensure status is Approved.', 'error');
+                return;
+            }
+
+            const customerInput = document.getElementById('customer-name');
+            if (!customerInput.value.trim()) {
+                customerInput.focus();
+                showToast('Please enter a Hospital / Dealer Name before confirming.', 'warning');
+                return;
+            }
+
+            const approveBtn = document.getElementById('btn-approve-pi');
+            const approveBtnText = document.getElementById('btn-approve-text');
+            approveBtn.disabled = true;
+            approveBtnText.textContent = 'Logging Approval...';
+
+            try {
+                const payload = buildCurrentPayload('approve');
+                const response = await fetch(appsScriptUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+
+                if (!result.ok || result.status !== 'APPROVED') {
+                    lastVerificationResult = {
+                        ...payload,
+                        status: result.status || 'REJECTED',
+                        lineResults: result.lineResults || []
+                    };
+                    renderLineItems();
+                    applyVerificationDecisionUI(lastVerificationResult);
+                    showToast('Stock changed in sheet — PI can no longer be approved.', 'error');
+                    return;
+                }
+
+                const now = new Date();
+                const formattedTime = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                                      ' • ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+                const newLogEntry = {
+                    id: 'LOG-' + Math.floor(1000 + Math.random() * 9000),
+                    piNumber: payload.piNumber,
+                    customerName: payload.customerName,
+                    priority: payload.priority,
+                    sheetTab: result.sheetName || activeSheetName,
+                    timestamp: formattedTime,
+                    status: 'APPROVED',
+                    checkType: 'FINAL PI',
+                    totalUnits: payload.totalUnits,
+                    items: payload.items
+                };
+
+                piHistory.unshift(newLogEntry);
+                saveState();
+
+                regeneratePiNumber(false);
+                markVerificationDirty();
+                renderHistoryLog();
+                updateKPIs();
+
+                if (result.holdSaved === false) {
+                    showToast(`PI approved, but 48h hold failed (${result.holdError || 're-deploy Apps Script'}).`, 'warning');
+                } else {
+                    showToast(`PI ${newLogEntry.piNumber} approved — stock blocked for 48 hours!`, 'success');
+                }
+                openPiSlipModal(newLogEntry, false);
+            } catch (err) {
+                console.error(err);
+                showToast('Error logging approval to sheet: ' + err.message, 'error');
+                approveBtn.disabled = false;
+                approveBtnText.textContent = 'Confirm & Block Stock (48h)';
+            }
+        }
+
+        function regeneratePiNumber(notify = true) {
+            const input = document.getElementById('pi-number');
+            const match = input.value.match(/(\d+)$/);
+            if (match) {
+                const nextNum = parseInt(match[1], 10) + 1;
+                input.value = input.value.replace(/(\d+)$/, String(nextNum).padStart(match[1].length, '0'));
+            } else {
+                input.value = 'PI-2026-' + Math.floor(1043 + Math.random() * 890);
+            }
+            if (notify) {
+                showToast(`Updated PI Reference to ${input.value}`, 'info');
+            }
+        }
+
+        function resetCheckerForm() {
+            document.getElementById('customer-name').value = '';
+            draftLineItems = [
+                { rowId: generateId(), skuId: catalog[0]?.id || '', qty: 1 }
+            ];
+            markVerificationDirty();
+            renderLineItems();
+            updateSummaryCounts();
+            showToast('PI verification form cleared.', 'info');
+        }
+
+        // ==========================================
+        // 5. CATALOG DIRECTORY & SHEET CATALOG SYNC
+        // ==========================================
+        function renderCatalogTable() {
+            const tbody = document.getElementById('inventory-table-body');
+            const searchQuery = document.getElementById('inventory-search').value.toLowerCase().trim();
+
+            const filtered = catalog.filter(item => {
+                return item.product.toLowerCase().includes(searchQuery) ||
+                       String(item.srNo).includes(searchQuery) ||
+                       item.loc.toLowerCase().includes(searchQuery);
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="py-8 text-center text-slate-400">
+                            No matching SS/169 products found.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(item => `
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td class="py-2.5 px-3">
+                        <div class="flex items-center space-x-2">
+                            <span class="font-mono font-bold text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">#${item.srNo}</span>
+                            <span class="font-semibold text-slate-800">${item.product}</span>
+                        </div>
+                    </td>
+                    <td class="py-2.5 px-2 text-center text-slate-500 whitespace-nowrap">
+                        <span class="text-[11px] font-medium text-slate-700">${item.loc}</span>
+                        <span class="block text-[10px] text-slate-400">${item.uom}</span>
+                    </td>
+                    <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                        <button onclick="addLineItem('${item.id}')" class="inline-flex items-center px-2.5 py-1 text-[11px] font-semibold rounded-lg text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors">
+                            <i class="fa-solid fa-plus mr-1 text-[9px]"></i> Add to PI
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function syncCatalogFromSheet(silent = false) {
+            if (!appsScriptUrl) {
+                if (!silent) openAppsScriptModal();
+                return;
+            }
+
+            const spinIcon = document.getElementById('sync-spin-icon');
+            spinIcon.classList.add('fa-spin');
+
+            try {
+                const queryParams = new URLSearchParams({
+                    action: 'catalog',
+                    stockSheetId: stockSheetId,
+                    dealerSheetId: dealerSheetId,
+                    dealerTab: dealerTabName
+                });
+                const res = await fetch(`${appsScriptUrl}?${queryParams.toString()}`);
+                const data = await res.json();
+
+                if (data.ok && Array.isArray(data.catalog) && data.catalog.length > 0) {
+                    catalog = data.catalog;
+                    if (Array.isArray(data.dealers)) {
+                        linkedDealers = data.dealers;
+                    }
+                    activeSheetName = data.sheetName || activeSheetName;
+                    saveState();
+                    updateConnectionBadges();
+                    renderAll();
+                    if (!silent) {
+                        const dealerNote = linkedDealers.length > 0 ? ` & ${linkedDealers.length} dealers` : '';
+                        showToast(`Synced ${catalog.length} models (up to CPAP C09)${dealerNote} from "${activeSheetName}"!`, 'success');
+                    }
+                } else {
+                    throw new Error(data.error || 'Could not load product list from sheet');
+                }
+            } catch (err) {
+                console.error(err);
+                if (!silent) {
+                    showToast('Catalog sync error: ' + err.message, 'error');
+                }
+            } finally {
+                spinIcon.classList.remove('fa-spin');
+            }
+        }
+
+        // ==========================================
+        // 6. APPS SCRIPT MODAL HANDLERS
+        // ==========================================
+        function openAppsScriptModal() {
+            const modal = document.getElementById('apps-script-modal');
+            document.getElementById('apps-script-url-input').value = appsScriptUrl;
+            document.getElementById('stock-sheet-id-input').value = stockSheetId;
+            document.getElementById('dealer-sheet-id-input').value = dealerSheetId;
+            document.getElementById('dealer-tab-input').value = dealerTabName;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAppsScriptModal() {
+            const modal = document.getElementById('apps-script-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveAppsScriptUrl() {
+            const inputVal = document.getElementById('apps-script-url-input').value.trim();
+            if (inputVal && !inputVal.startsWith('https://script.google.com/')) {
+                showToast('Please enter a valid Google Apps Script Web App URL (https://script.google.com/...).', 'warning');
+                return;
+            }
+            appsScriptUrl = inputVal;
+            stockSheetId = document.getElementById('stock-sheet-id-input').value.trim();
+            dealerSheetId = document.getElementById('dealer-sheet-id-input').value.trim();
+            dealerTabName = document.getElementById('dealer-tab-input').value.trim();
+            saveState();
+            updateConnectionBadges();
+            closeAppsScriptModal();
+            if (appsScriptUrl) {
+                showToast('Connected both Google Sheets! Syncing stock catalog & dealers...', 'success');
+                syncCatalogFromSheet(false);
+            } else {
+                showToast('Disconnected Apps Script URL.', 'info');
+            }
+        }
+
+        function copyAppsScriptCode() {
+            const temp = document.createElement('textarea');
+            temp.value = GOOGLE_APPS_SCRIPT_SOURCE;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('Code.gs copied to clipboard!', 'success');
+            } catch (e) {
+                showToast('Unable to copy code.', 'error');
+            }
+            document.body.removeChild(temp);
+        }
+
+        // ==========================================
+        // 7. HISTORY LOG, KPIS & PRINTABLE SLIP
+        // ==========================================
+        function renderHistoryLog() {
+            const container = document.getElementById('pi-history-container');
+            const badge = document.getElementById('log-count-badge');
+            badge.textContent = piHistory.length;
+
+            if (piHistory.length === 0) {
+                container.innerHTML = `
+                    <div class="p-6 text-center text-xs text-slate-400">
+                        No verified PIs logged yet. Verify and confirm a PI to record it here.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = piHistory.map((log, idx) => {
+                const isApproved = log.status === 'APPROVED';
+                const badgeClass = isApproved
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : (log.status === 'PARTIAL' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700');
+                const badgeText = isApproved
+                    ? (log.checkType === 'FINAL PI' ? 'BLOCKED 48H' : 'APPROVED')
+                    : (log.status === 'PARTIAL' ? 'BLOCKED (EXCEEDS)' : 'BLOCKED (OUT)');
+                return `
+                <div class="p-3.5 hover:bg-slate-50 transition-colors flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="flex items-center space-x-2">
+                            <span class="font-mono font-bold text-xs text-indigo-700">${log.piNumber}</span>
+                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${badgeClass}">
+                                ${badgeText}
+                            </span>
+                        </div>
+                        <p class="text-xs font-semibold text-slate-800 truncate mt-0.5">${log.customerName || 'Unnamed Account'}</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">${log.timestamp} &bull; Tab: ${log.sheetTab || activeSheetName}</p>
+                    </div>
+                    <div class="text-right flex-shrink-0">
+                        <p class="text-xs font-bold text-slate-900">${log.totalUnits} EA</p>
+                        <button onclick="viewHistoryLogSlip(${idx})" class="mt-1 inline-flex items-center text-[11px] font-semibold text-indigo-600 hover:text-indigo-800">
+                            View Slip <i class="fa-solid fa-arrow-up-right-from-square ml-1 text-[9px]"></i>
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function viewHistoryLogSlip(index) {
+            const entry = piHistory[index];
+            if (entry) {
+                openPiSlipModal(entry, false);
+            }
+        }
+
+        function updateKPIs() {
+            document.getElementById('kpi-total-skus').textContent = catalog.length;
+            document.getElementById('kpi-approved-pis').textContent = piHistory.length;
+        }
+
+        function openPiSlipModal(logData, isDraftPreview) {
+            const draftPayload = buildCurrentPayload('preview');
+            const data = logData || {
+                piNumber: draftPayload.piNumber,
+                customerName: draftPayload.customerName || 'Unspecified Account',
+                priority: draftPayload.priority || 'Standard',
+                sheetTab: activeSheetName,
+                timestamp: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                status: lastVerificationResult ? lastVerificationResult.status : 'UNVERIFIED',
+                totalUnits: draftPayload.totalUnits,
+                items: draftPayload.items
+            };
+
+            const isApproved = data.status === 'APPROVED';
+            const statusColorClass = isApproved
+                ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                : 'bg-amber-100 text-amber-800 border-amber-300';
+
+            const statusLabel = isApproved
+                ? (isDraftPreview ? 'VERIFIED ELIGIBLE FOR PI' : 'APPROVED & LOGGED TO SHEET')
+                : 'PENDING / UNVERIFIED';
+
+            const rowsHtml = data.items.map((item, i) => `
+                <tr class="border-b border-slate-100">
+                    <td class="py-2.5 px-3 text-slate-500">${i + 1}</td>
+                    <td class="py-2.5 px-3 font-mono text-slate-600">#${item.srNo}</td>
+                    <td class="py-2.5 px-3 font-semibold text-slate-900">${item.product}</td>
+                    <td class="py-2.5 px-3 text-center text-slate-600">${item.loc}</td>
+                    <td class="py-2.5 px-3 text-center font-bold text-slate-900">${item.reqQty} ${item.uom}</td>
+                </tr>
+            `).join('');
+
+            const slipBody = document.getElementById('slip-body');
+            slipBody.innerHTML = `
+                <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Evox Medical &bull; SS/169 Blind Stock Verification</p>
+                        <h2 class="text-xl font-bold text-slate-900 mt-0.5">Proforma Invoice Stock Clearance</h2>
+                        <p class="text-xs text-slate-500 mt-1">Checked on: ${data.timestamp}</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="inline-block px-3 py-1 rounded-lg border text-xs font-bold ${statusColorClass}">
+                            ${statusLabel}
+                        </span>
+                        <p class="font-mono text-sm font-bold text-slate-800 mt-2">Ref: ${data.piNumber}</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Hospital / Dealer Account</p>
+                        <p class="text-sm font-bold text-slate-900 mt-0.5">${data.customerName}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Verified Sheet Tab</p>
+                        <p class="text-xs font-mono font-semibold text-indigo-700 mt-0.5">${data.sheetTab || activeSheetName}</p>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="bg-slate-100 text-slate-600 font-semibold uppercase">
+                            <tr>
+                                <th class="py-2 px-3">#</th>
+                                <th class="py-2 px-3">Sheet Sr.</th>
+                                <th class="py-2 px-3">Product Model</th>
+                                <th class="py-2 px-3 text-center">Location</th>
+                                <th class="py-2 px-3 text-center">Requested Qty</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHtml}
+                        </tbody>
+                        <tfoot class="bg-slate-50 font-bold text-slate-900">
+                            <tr>
+                                <td colspan="4" class="py-2.5 px-3 text-right">Total PI Quantity:</td>
+                                <td class="py-2.5 px-3 text-center text-sm text-indigo-700">${data.totalUnits} EA</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div class="text-xs text-slate-500 flex items-center justify-between pt-2">
+                    <span>Verified by: Sales Coordinator Desk (Zero-Exposure Mode)</span>
+                    <span>Master Sheet: SS/169 (${data.sheetTab || activeSheetName})</span>
+                </div>
+            `;
+
+            const itemLinesText = data.items.map(i => `- [#${i.srNo}] ${i.product}: ${i.reqQty} ${i.uom} (${i.loc})`).join('\n');
+            activeSlipTextForClipboard =
+`EVOX MEDICAL — PI STOCK CLEARANCE SLIP
+Ref: ${data.piNumber}
+Customer: ${data.customerName}
+Verified Tab: ${data.sheetTab || activeSheetName}
+Status: ${statusLabel}
+Date: ${data.timestamp}
+
+Line Items:
+${itemLinesText}
+
+Total Units: ${data.totalUnits} EA`;
+
+            const modal = document.getElementById('pi-slip-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePiSlipModal() {
+            const modal = document.getElementById('pi-slip-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copySlipSummary() {
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = activeSlipTextForClipboard;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('PI clearance summary copied to clipboard!', 'success');
+            } catch (err) {
+                showToast('Unable to copy text.', 'error');
+            }
+            document.body.removeChild(tempTextarea);
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            let bgClass = 'bg-slate-800 text-white';
+            let iconClass = 'fa-circle-info text-indigo-400';
+
+            if (type === 'success') {
+                bgClass = 'bg-emerald-900 text-white';
+                iconClass = 'fa-circle-check text-emerald-400';
+            } else if (type === 'warning') {
+                bgClass = 'bg-amber-900 text-white';
+                iconClass = 'fa-triangle-exclamation text-amber-400';
+            } else if (type === 'error') {
+                bgClass = 'bg-rose-900 text-white';
+                iconClass = 'fa-circle-xmark text-rose-400';
+            }
+
+            toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center space-x-2.5 pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <i class="fa-solid ${iconClass}"></i>
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+    </script>
+</body>
+</html>
