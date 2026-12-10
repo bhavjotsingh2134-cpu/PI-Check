@@ -543,7 +543,7 @@
         const SEGMENT_END_PRODUCT = 'CPAP C09';
 
         // Built-in default Google Sheet & Apps Script links (automatically connects on GitHub Pages & all devices)
-        const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzjspBBqZ3EXiHlQ41cMe92rxfgap-s0Ni6GZaYbNEWIm_PM3q2UOBMA5VY9tEsRim5/exec';
+        const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyzXhpCT4krZYZizuoPXe33gVqXFygrnu51NbNoTyUW2PuasAsk1tchmZJLNLIlfbV1/exec';
         const DEFAULT_STOCK_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1vhLJnFpiI9NqOikewv-p7TUDMI1htASGWkn9ayn4YuI/edit?gid=2085770930#gid=2085770930';
         const DEFAULT_DEALER_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1MYGSq_VKeEBhQ_f6tao1S3Sv-HEFaC92-8S4ENRTk8Y/edit?gid=1872408252#gid=1872408252';
         const DEFAULT_DEALER_TAB = 'Sheet1';
@@ -972,6 +972,13 @@ function doPost(e) {
 
             if (appsScriptUrl) {
                 refreshFromGoogleSheet(true);
+                // Auto-sync across devices every 12 seconds and whenever tab becomes active
+                setInterval(() => refreshFromGoogleSheet(true), 12000);
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible') {
+                        refreshFromGoogleSheet(true);
+                    }
+                });
             }
         });
 
@@ -991,7 +998,7 @@ function doPost(e) {
                 const savedCatalog = localStorage.getItem('evox_blind_catalog_v2');
                 const savedDealers = localStorage.getItem('evox_linked_dealers_v1');
                 const savedHistory = localStorage.getItem('evox_blind_history_v1');
-                const savedUrl = localStorage.getItem('evox_apps_script_url_v1');
+                const savedUrl = localStorage.getItem('evox_apps_script_url_v2');
                 const savedStockId = localStorage.getItem('evox_stock_sheet_id_v1');
                 const savedDealerId = localStorage.getItem('evox_dealer_sheet_id_v1');
                 const savedDealerTab = localStorage.getItem('evox_dealer_tab_v1');
@@ -1006,7 +1013,7 @@ function doPost(e) {
                 dealerTabName = (savedDealerTab && savedDealerTab.trim()) ? savedDealerTab.trim() : DEFAULT_DEALER_TAB;
                 activeSheetName = savedTab || 'Dec_26';
 
-                if (!localStorage.getItem('evox_apps_script_url_v1')) {
+                if (!localStorage.getItem('evox_apps_script_url_v2')) {
                     saveState();
                 }
 
@@ -1025,7 +1032,7 @@ function doPost(e) {
                 localStorage.setItem('evox_blind_catalog_v2', JSON.stringify(catalog));
                 localStorage.setItem('evox_linked_dealers_v1', JSON.stringify(linkedDealers));
                 localStorage.setItem('evox_blind_history_v1', JSON.stringify(piHistory));
-                localStorage.setItem('evox_apps_script_url_v1', appsScriptUrl);
+                localStorage.setItem('evox_apps_script_url_v2', appsScriptUrl);
                 localStorage.setItem('evox_stock_sheet_id_v1', stockSheetId);
                 localStorage.setItem('evox_dealer_sheet_id_v1', dealerSheetId);
                 localStorage.setItem('evox_dealer_tab_v1', dealerTabName);
@@ -1195,9 +1202,12 @@ function doPost(e) {
                     action: 'catalog',
                     stockSheetId: stockSheetId,
                     dealerSheetId: dealerSheetId,
-                    dealerTab: dealerTabName
+                    dealerTab: dealerTabName,
+                    _t: String(Date.now()) // Bypass mobile/desktop browser GET cache
                 });
-                const res = await fetch(`${appsScriptUrl}?${queryParams.toString()}`);
+                const res = await fetch(`${appsScriptUrl}?${queryParams.toString()}`, {
+                    cache: 'no-store'
+                });
                 const data = await res.json();
 
                 if (data.ok && Array.isArray(data.catalog) && data.catalog.length > 0) {
@@ -1207,10 +1217,14 @@ function doPost(e) {
                     }
                     if (Array.isArray(data.sharedLogs)) {
                         piHistory = data.sharedLogs;
+                    } else if (!silent) {
+                        showToast('Apps Script connected, but re-deploy a New Version in Apps Script to enable multi-device log sync.', 'warning');
                     }
                     if (data.nextPiNumber) {
                         const piInput = document.getElementById('pi-number');
-                        if (piInput) piInput.value = data.nextPiNumber;
+                        if (piInput && document.activeElement !== piInput) {
+                            piInput.value = data.nextPiNumber;
+                        }
                     }
                     activeSheetName = data.sheetName || activeSheetName;
                     saveState();
@@ -1218,7 +1232,7 @@ function doPost(e) {
                     renderAll();
                     if (!silent) {
                         const dealerNote = linkedDealers.length > 0 ? ` & ${linkedDealers.length} dealers` : '';
-                        showToast(`Synced ${catalog.length} models${dealerNote} & shared PI logs from "${activeSheetName}"!`, 'success');
+                        showToast(`Synced ${catalog.length} models${dealerNote} & ${piHistory.length} shared logs from "${activeSheetName}"!`, 'success');
                     }
                 } else {
                     throw new Error(data.error || 'Could not load product list from sheet');
