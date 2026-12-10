@@ -519,6 +519,12 @@
         const STORAGE_KEY_CATALOG = 'evox_ss169_catalog_names_v2';
         const STORAGE_KEY_DEALERS = 'evox_ss169_linked_dealers_v1';
 
+        // Pre-configured built-in endpoints so GitHub Pages / shared browsers connect automatically
+        const BUILTIN_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzjspBBqZ3EXiHlQ41cMe92rxfgap-s0Ni6GZaYbNEWIm_PM3q2UOBMA5VY9tEsRim5/exec';
+        const BUILTIN_STOCK_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1vhLJnFpiI9NqOikewv-p7TUDMI1htASGWkn9ayn4YuI/edit?gid=2085770930#gid=2085770930';
+        const BUILTIN_DEALER_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1MYGSq_VKeEBhQ_f6tao1S3Sv-HEFaC92-8S4ENRTk8Y/edit?gid=1872408252#gid=1872408252';
+        const BUILTIN_DEALER_TAB = 'Sheet1';
+
         // Main segment up to CPAP C09 (any new rows added in this segment in Google Sheets auto-sync)
         const DEFAULT_CATALOG = [
             { id: 'evox-1', srNo: 1, product: 'WC 101', uom: 'EA', loc: 'WC area' },
@@ -589,24 +595,27 @@ const MONTH_INDEX = {
 const SEGMENT_END_PRODUCT = 'CPAP C09';
 
 // Optional hardcoded IDs (or configure directly in the HTML Setup Modal)
-const STOCK_SHEET_ID = 'PASTE_STOCK_SHEET_ID_HERE';
-const DEALER_SHEET_ID = 'PASTE_DEALER_SHEET_ID_HERE';
+const STOCK_SHEET_ID = 'https://docs.google.com/spreadsheets/d/1vhLJnFpiI9NqOikewv-p7TUDMI1htASGWkn9ayn4YuI/edit?gid=2085770930#gid=2085770930';
+const DEALER_SHEET_ID = 'https://docs.google.com/spreadsheets/d/1MYGSq_VKeEBhQ_f6tao1S3Sv-HEFaC92-8S4ENRTk8Y/edit?gid=1872408252#gid=1872408252';
 const DEALER_SHEET_TAB = 'Sheet1'; // Matches your Dealers sheet tab ("Sheet1")
 const DEALER_NAME_COLUMN = 1; // Column A ("Dealer Name")
 const VERIFICATION_LOG_TAB = 'PI_Verification_Log';
 const ACTIVE_BLOCKS_TAB = 'PI_Active_Blocks';
 const BLOCK_DURATION_HOURS = 48;
 
+function authorizeDealerSheetAccess() {
+  const cleanDealerId = extractSpreadsheetId(DEALER_SHEET_ID);
+  if (!cleanDealerId) throw new Error('Please paste your Dealers Google Sheet ID into DEALER_SHEET_ID first!');
+  const dealerSs = SpreadsheetApp.openById(cleanDealerId);
+  Logger.log('Connected to Dealers Sheet: ' + dealerSs.getName());
+  return dealerSs.getName();
+}
+
 function getActive48HrBlocks(overrideDealerId) {
   const cleanDealerId = extractSpreadsheetId(overrideDealerId) || extractSpreadsheetId(DEALER_SHEET_ID);
-  let targetSs = null;
+  if (!cleanDealerId) return {};
   try {
-    targetSs = cleanDealerId ? SpreadsheetApp.openById(cleanDealerId) : SpreadsheetApp.getActiveSpreadsheet();
-  } catch (e) {
-    targetSs = SpreadsheetApp.getActiveSpreadsheet();
-  }
-  if (!targetSs) return {};
-  try {
+    const targetSs = SpreadsheetApp.openById(cleanDealerId);
     const blockSheet = targetSs.getSheetByName(ACTIVE_BLOCKS_TAB);
     if (!blockSheet || blockSheet.getLastRow() < 2) return {};
     const nowMs = new Date().getTime();
@@ -640,14 +649,9 @@ function getActive48HrBlocks(overrideDealerId) {
 
 function record48HrStockBlock(overrideDealerId, piPayload, sheetName) {
   const cleanDealerId = extractSpreadsheetId(overrideDealerId) || extractSpreadsheetId(DEALER_SHEET_ID);
-  let targetSs = null;
+  if (!cleanDealerId) return { ok: false, error: 'Missing Dealers Sheet ID' };
   try {
-    targetSs = cleanDealerId ? SpreadsheetApp.openById(cleanDealerId) : SpreadsheetApp.getActiveSpreadsheet();
-  } catch (e) {
-    targetSs = SpreadsheetApp.getActiveSpreadsheet();
-  }
-  if (!targetSs) return { ok: false, error: 'Missing Dealers Sheet ID' };
-  try {
+    const targetSs = SpreadsheetApp.openById(cleanDealerId);
     let blockSheet = targetSs.getSheetByName(ACTIVE_BLOCKS_TAB);
     if (!blockSheet) {
       blockSheet = targetSs.insertSheet(ACTIVE_BLOCKS_TAB);
@@ -952,10 +956,10 @@ function doPost(e) {
         let draftLineItems = [];
         let lastVerificationResult = null;
         let activeSheetName = 'Dec_26';
-        let appsScriptUrl = '';
-        let stockSheetId = '';
-        let dealerSheetId = '';
-        let dealerTabName = 'Sheet1';
+        let appsScriptUrl = BUILTIN_APPS_SCRIPT_URL;
+        let stockSheetId = BUILTIN_STOCK_SHEET_URL;
+        let dealerSheetId = BUILTIN_DEALER_SHEET_URL;
+        let dealerTabName = BUILTIN_DEALER_TAB;
         let activeSlipTextForClipboard = '';
 
         function loadState() {
@@ -971,18 +975,18 @@ function doPost(e) {
                 catalog = savedCatalog ? JSON.parse(savedCatalog) : JSON.parse(JSON.stringify(DEFAULT_CATALOG));
                 linkedDealers = savedDealers ? JSON.parse(savedDealers) : JSON.parse(JSON.stringify(DEFAULT_DEALERS));
                 piHistory = savedHist ? JSON.parse(savedHist) : [];
-                appsScriptUrl = savedUrl || '';
-                stockSheetId = savedStockId || '';
-                dealerSheetId = savedDealerId || '';
-                dealerTabName = savedDealerTab || 'Sheet1';
+                appsScriptUrl = (savedUrl && savedUrl.trim()) ? savedUrl.trim() : BUILTIN_APPS_SCRIPT_URL;
+                stockSheetId = (savedStockId && savedStockId.trim()) ? savedStockId.trim() : BUILTIN_STOCK_SHEET_URL;
+                dealerSheetId = (savedDealerId && savedDealerId.trim()) ? savedDealerId.trim() : BUILTIN_DEALER_SHEET_URL;
+                dealerTabName = (savedDealerTab && savedDealerTab.trim()) ? savedDealerTab.trim() : BUILTIN_DEALER_TAB;
             } catch (e) {
                 catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
                 linkedDealers = JSON.parse(JSON.stringify(DEFAULT_DEALERS));
                 piHistory = [];
-                appsScriptUrl = '';
-                stockSheetId = '';
-                dealerSheetId = '';
-                dealerTabName = 'Sheet1';
+                appsScriptUrl = BUILTIN_APPS_SCRIPT_URL;
+                stockSheetId = BUILTIN_STOCK_SHEET_URL;
+                dealerSheetId = BUILTIN_DEALER_SHEET_URL;
+                dealerTabName = BUILTIN_DEALER_TAB;
             }
         }
 
