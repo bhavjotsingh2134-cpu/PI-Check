@@ -359,12 +359,19 @@
 
                 <!-- Shared PI Verification Log -->
                 <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-                    <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+                    <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
                             <i data-lucide="history" class="w-4 h-4 text-slate-600"></i>
                             <h2 class="text-sm font-bold text-slate-900">PI Verification Log (Shared)</h2>
                         </div>
-                        <span class="text-xs font-semibold text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full" id="history-count-badge">0</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="refreshFromGoogleSheet(false)"
+                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition cursor-pointer"
+                                title="Check SS/78 Order Sheet for completed orders and release holds">
+                                <i data-lucide="check-check" class="w-3 h-3"></i> Sync Completed
+                            </button>
+                            <span class="text-xs font-semibold text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full" id="history-count-badge">0</span>
+                        </div>
                     </div>
                     <div id="pi-history-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100">
                         <!-- Rendered via JS -->
@@ -425,9 +432,13 @@
 
                     <div class="pt-1">
                         <label class="block font-bold text-slate-800 uppercase tracking-wide mb-1">4. Order / Performance Google Sheet URL or ID (SS/78 — Auto-Complete PIs)</label>
-                        <input type="text" id="order-sheet-id-input" placeholder="Paste SS/78-Perfomance sheet Google Sheet URL or ID..."
-                            class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <p class="text-[11px] text-slate-500 mt-1">Orders where <strong>Rate (Col I)</strong> is not blank (can be a number or <code class="font-mono">0</code>) are marked <strong>COMPLETED</strong> and release their 48h stock hold.</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <input type="text" id="order-sheet-id-input" placeholder="Paste SS/78-Perfomance sheet Google Sheet URL or ID..."
+                                class="sm:col-span-2 w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <input type="text" id="order-tab-input" value="MasterSheet" placeholder="MasterSheet"
+                                class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-1">Searches tab <strong>MasterSheet</strong>: orders where <strong>Rate (Col I)</strong> is not blank (can be a number or <code class="font-mono">0</code>) are marked <strong>COMPLETED</strong> and release their 48h stock hold.</p>
                     </div>
 
                     <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-200/80">
@@ -554,7 +565,8 @@
         const DEFAULT_STOCK_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1vhLJnFpiI9NqOikewv-p7TUDMI1htASGWkn9ayn4YuI/edit?gid=2085770930#gid=2085770930';
         const DEFAULT_DEALER_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1MYGSq_VKeEBhQ_f6tao1S3Sv-HEFaC92-8S4ENRTk8Y/edit?gid=1872408252#gid=1872408252';
         const DEFAULT_DEALER_TAB = 'Sheet1';
-        const DEFAULT_ORDER_SHEET_URL = '';
+        const DEFAULT_ORDER_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1Vxx1b9vn5Iyt1kB0klB9TSSMjTDnsJTj6XyeGnT01OI/edit?gid=79620368#gid=79620368';
+        const DEFAULT_ORDER_TAB = 'MasterSheet';
         const INITIAL_CATALOG_METADATA = [
             { id: 'evox-1',  srNo: 1,  product: 'WC 101',            uom: 'EA', loc: 'WC area' },
             { id: 'evox-2',  srNo: 2,  product: 'WC 101M',           uom: 'EA', loc: 'WC area' },
@@ -624,8 +636,8 @@ const DEALER_NAME_COLUMN = 1;
 const VERIFICATION_LOG_TAB = 'PI_Verification_Log';
 const ACTIVE_BLOCKS_TAB = 'PI_Active_Blocks';
 const BLOCK_DURATION_HOURS = 48;
-const ORDER_SHEET_ID = 'PASTE_SS78_ORDER_SHEET_ID_HERE';
-const ORDER_SHEET_TAB = '';
+const ORDER_SHEET_ID = '${DEFAULT_ORDER_SHEET_URL}';
+const ORDER_SHEET_TAB = '${DEFAULT_ORDER_TAB}';
 
 function authorizeDealerSheetAccess() {
   const cleanDealerId = extractSpreadsheetId(DEALER_SHEET_ID);
@@ -676,7 +688,7 @@ function getCompletedOrdersFromOrderSheet(overrideOrderId, overrideOrderTab) {
     const orderSheet = tabName ? (orderSs.getSheetByName(tabName) || orderSs.getSheets()[0]) : orderSs.getSheets()[0];
     if (!orderSheet || orderSheet.getLastRow() < 2) return [];
     const lastRow = orderSheet.getLastRow();
-    const startRow = Math.max(2, lastRow - 599);
+    const startRow = Math.max(2, lastRow - 999);
     const rows = orderSheet.getRange(startRow, 1, lastRow - startRow + 1, 9).getValues();
     const completed = [];
     for (let i = 0; i < rows.length; i++) {
@@ -689,7 +701,7 @@ function getCompletedOrdersFromOrderSheet(overrideOrderId, overrideOrderTab) {
       const qty = Number(r[7]) || 0;
       let orderDateMs = 0;
       if (r[0] instanceof Date) {
-        orderDateMs = r[0].getTime();
+        orderDateMs = new Date(r[0].getFullYear(), r[0].getMonth(), r[0].getDate()).getTime();
       } else {
         const dateMatch = String(r[0] || '').trim().match(/^(\\d{1,2})[./-](\\d{1,2})[./-](\\d{4})$/);
         if (dateMatch) orderDateMs = new Date(parseInt(dateMatch[3], 10), parseInt(dateMatch[2], 10) - 1, parseInt(dateMatch[1], 10)).getTime();
@@ -728,9 +740,9 @@ function getActive48HrBlocks(overrideDealerId, overrideOrderId, overrideOrderTab
       const partyName = String(row[3] || 'Unspecified Party').trim();
       const key = String(row[4] || '').trim().toLowerCase();
       const qty = Number(row[5]) || 0;
-      const blockStartDayMs = !isNaN(blockedAtMs) ? (blockedAtMs - 24 * 60 * 60 * 1000) : 0;
+      const blockStartWindowMs = !isNaN(blockedAtMs) ? (blockedAtMs - 48 * 60 * 60 * 1000) : 0;
       const matchedOrder = completedOrders.find(function(ord) {
-        return !ord.used && ord.model === key && ord.qty === qty && isSameDealerParty(ord.dealer, partyName) && (ord.orderDateMs === 0 || ord.orderDateMs >= blockStartDayMs);
+        return !ord.used && ord.model === key && ord.qty === qty && isSameDealerParty(ord.dealer, partyName) && (ord.orderDateMs === 0 || ord.orderDateMs >= blockStartWindowMs);
       });
       if (matchedOrder) {
         matchedOrder.used = true;
@@ -1035,6 +1047,7 @@ function doPost(e) {
         let dealerSheetId = DEFAULT_DEALER_SHEET_URL;
         let dealerTabName = DEFAULT_DEALER_TAB;
         let orderSheetId = DEFAULT_ORDER_SHEET_URL;
+        let orderTabName = DEFAULT_ORDER_TAB;
         let lastVerificationResult = null;
         let isVerifying = false;
 
@@ -1078,7 +1091,8 @@ function doPost(e) {
                 const savedStockId = localStorage.getItem('evox_stock_sheet_id_v1');
                 const savedDealerId = localStorage.getItem('evox_dealer_sheet_id_v1');
                 const savedDealerTab = localStorage.getItem('evox_dealer_tab_v1');
-                const savedOrderId = localStorage.getItem('evox_order_sheet_id_v1');
+                const savedOrderId = localStorage.getItem('evox_order_sheet_id_v2');
+                const savedOrderTab = localStorage.getItem('evox_order_tab_v1');
                 const savedTab = localStorage.getItem('evox_active_sheet_tab_v1');
 
                 catalog = savedCatalog ? applySegmentFilter(JSON.parse(savedCatalog)) : [...INITIAL_CATALOG_METADATA];
@@ -1089,6 +1103,7 @@ function doPost(e) {
                 dealerSheetId = (savedDealerId && savedDealerId.trim()) ? savedDealerId.trim() : DEFAULT_DEALER_SHEET_URL;
                 dealerTabName = (savedDealerTab && savedDealerTab.trim()) ? savedDealerTab.trim() : DEFAULT_DEALER_TAB;
                 orderSheetId = (savedOrderId && savedOrderId.trim()) ? savedOrderId.trim() : DEFAULT_ORDER_SHEET_URL;
+                orderTabName = (savedOrderTab && savedOrderTab.trim()) ? savedOrderTab.trim() : DEFAULT_ORDER_TAB;
                 activeSheetName = savedTab || 'Dec_26';
 
                 if (!localStorage.getItem('evox_apps_script_url_v2')) {
@@ -1114,7 +1129,8 @@ function doPost(e) {
                 localStorage.setItem('evox_stock_sheet_id_v1', stockSheetId);
                 localStorage.setItem('evox_dealer_sheet_id_v1', dealerSheetId);
                 localStorage.setItem('evox_dealer_tab_v1', dealerTabName);
-                localStorage.setItem('evox_order_sheet_id_v1', orderSheetId);
+                localStorage.setItem('evox_order_sheet_id_v2', orderSheetId);
+                localStorage.setItem('evox_order_tab_v1', orderTabName);
                 localStorage.setItem('evox_active_sheet_tab_v1', activeSheetName);
             } catch (err) {
                 console.error('Failed saving state:', err);
@@ -1234,6 +1250,7 @@ function doPost(e) {
             document.getElementById('dealer-sheet-id-input').value = dealerSheetId;
             document.getElementById('dealer-tab-input').value = dealerTabName || 'Sheet1';
             document.getElementById('order-sheet-id-input').value = orderSheetId;
+            document.getElementById('order-tab-input').value = orderTabName || 'MasterSheet';
             document.getElementById('apps-script-modal').classList.remove('hidden');
             lucide.createIcons();
         }
@@ -1248,6 +1265,7 @@ function doPost(e) {
             dealerSheetId = document.getElementById('dealer-sheet-id-input').value.trim();
             dealerTabName = document.getElementById('dealer-tab-input').value.trim() || 'Sheet1';
             orderSheetId = document.getElementById('order-sheet-id-input').value.trim();
+            orderTabName = document.getElementById('order-tab-input').value.trim() || 'MasterSheet';
             saveState();
             updateConnectionBadges();
             closeAppsScriptModal();
@@ -1285,6 +1303,7 @@ function doPost(e) {
                     dealerSheetId: dealerSheetId,
                     dealerTab: dealerTabName,
                     orderSheetId: orderSheetId,
+                    orderTab: orderTabName,
                     _t: String(Date.now()) // Bypass mobile/desktop browser GET cache
                 });
                 const res = await fetch(`${appsScriptUrl}?${queryParams.toString()}`, {
@@ -1386,6 +1405,7 @@ function doPost(e) {
                 dealerSheetId,
                 dealerTab: dealerTabName,
                 orderSheetId,
+                orderTab: orderTabName,
                 customerName,
                 piNumber,
                 priority,
