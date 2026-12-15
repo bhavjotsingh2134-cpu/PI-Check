@@ -365,15 +365,32 @@
                             <h2 class="text-sm font-bold text-slate-900">PI Verification Log (Shared)</h2>
                         </div>
                         <div class="flex items-center gap-2">
-                            <button type="button" onclick="refreshFromGoogleSheet(false)"
+                            <button type="button" onclick="syncCompletedOrdersNow()" id="sync-completed-btn"
                                 class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition cursor-pointer"
-                                title="Check SS/78 Order Sheet for completed orders and release holds">
+                                title="Check SS/78 MasterSheet for completed orders and release holds">
                                 <i data-lucide="check-check" class="w-3 h-3"></i> Sync Completed
                             </button>
                             <span class="text-xs font-semibold text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full" id="history-count-badge">0</span>
                         </div>
                     </div>
                     <div id="pi-history-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+                <!-- Week-Wise Completed Orders Module (SS/78 MasterSheet) -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                    <div class="px-5 py-3.5 border-b border-slate-100 bg-sky-50/60 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="calendar-range" class="w-4 h-4 text-sky-600"></i>
+                            <div>
+                                <h2 class="text-sm font-bold text-slate-900">Week-Wise Completed Orders</h2>
+                                <p class="text-[11px] text-slate-500">SS/78 MasterSheet (Rate Col I populated)</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-semibold text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-full" id="weekly-completed-total-badge">0 Orders</span>
+                    </div>
+                    <div id="weekly-completed-list" class="max-h-80 overflow-y-auto divide-y divide-slate-100">
                         <!-- Rendered via JS -->
                     </div>
                 </div>
@@ -561,7 +578,7 @@
         const SEGMENT_END_PRODUCT = 'CPAP C09';
 
         // Built-in default Google Sheet & Apps Script links (automatically connects on GitHub Pages & all devices)
-        const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyzXhpCT4krZYZizuoPXe33gVqXFygrnu51NbNoTyUW2PuasAsk1tchmZJLNLIlfbV1/exec';
+        const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwhO4DoaocTKTZgaYV0MZA5HN048lqo1oNkHG_Dkn53Xo7QBkCM-uddwhSc879n3eI/exec';
         const DEFAULT_STOCK_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1vhLJnFpiI9NqOikewv-p7TUDMI1htASGWkn9ayn4YuI/edit?gid=2085770930#gid=2085770930';
         const DEFAULT_DEALER_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1MYGSq_VKeEBhQ_f6tao1S3Sv-HEFaC92-8S4ENRTk8Y/edit?gid=1872408252#gid=1872408252';
         const DEFAULT_DEALER_TAB = 'Sheet1';
@@ -734,26 +751,29 @@ function getActive48HrBlocks(overrideDealerId, overrideOrderId, overrideOrderTab
     const activeByProduct = {};
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
-      if (String(row[7] || '').trim().toUpperCase() !== 'ACTIVE') continue;
+      const status = String(row[7] || '').trim().toUpperCase();
+      if (status !== 'ACTIVE' && status !== 'EXPIRED') continue;
       const blockedAtMs = row[0] instanceof Date ? row[0].getTime() : new Date(row[0]).getTime();
       const expiresAt = row[1] instanceof Date ? row[1].getTime() : new Date(row[1]).getTime();
       const partyName = String(row[3] || 'Unspecified Party').trim();
       const key = String(row[4] || '').trim().toLowerCase();
+      const cleanModelKey = key.replace(/[^a-z0-9]/g, '');
       const qty = Number(row[5]) || 0;
       const blockStartWindowMs = !isNaN(blockedAtMs) ? (blockedAtMs - 48 * 60 * 60 * 1000) : 0;
-      const matchedOrder = completedOrders.find(function(ord) {
-        return !ord.used && ord.model === key && ord.qty === qty && isSameDealerParty(ord.dealer, partyName) && (ord.orderDateMs === 0 || ord.orderDateMs >= blockStartWindowMs);
+      const matchingRows = completedOrders.filter(function(ord) {
+        return !ord.used && ord.model.replace(/[^a-z0-9]/g, '') === cleanModelKey && isSameDealerParty(ord.dealer, partyName) && (ord.orderDateMs === 0 || ord.orderDateMs >= blockStartWindowMs);
       });
-      if (matchedOrder) {
-        matchedOrder.used = true;
-        blockSheet.getRange(i + 2, 8).setValue('COMPLETED (Rate: ' + matchedOrder.rate + ')');
+      const totalMatched = matchingRows.reduce(function(s, o) { return s + o.qty; }, 0);
+      if (matchingRows.length > 0 && totalMatched >= qty) {
+        matchingRows.forEach(function(o) { o.used = true; });
+        blockSheet.getRange(i + 2, 8).setValue('COMPLETED (Rate: ' + matchingRows[0].rate + ')');
         continue;
       }
-      if (isNaN(expiresAt) || nowMs >= expiresAt) {
+      if (status === 'ACTIVE' && (isNaN(expiresAt) || nowMs >= expiresAt)) {
         blockSheet.getRange(i + 2, 8).setValue('EXPIRED');
         continue;
       }
-      if (!key || qty <= 0) continue;
+      if (status !== 'ACTIVE' || !key || qty <= 0) continue;
       if (!activeByProduct[key]) activeByProduct[key] = { totalBlockedQty: 0, holders: [] };
       activeByProduct[key].totalBlockedQty += qty;
       activeByProduct[key].holders.push({
@@ -1041,6 +1061,9 @@ function doPost(e) {
         let linkedDealers = [];
         let piLines = [];
         let piHistory = [];
+        let weeklyCompletedWeeks = [];
+        let totalScannedCompletedOrders = 0;
+        let expandedWeekKey = null;
         let activeSheetName = 'Dec_26';
         let appsScriptUrl = DEFAULT_APPS_SCRIPT_URL;
         let stockSheetId = DEFAULT_STOCK_SHEET_URL;
@@ -1087,12 +1110,12 @@ function doPost(e) {
                 const savedCatalog = localStorage.getItem('evox_blind_catalog_v2');
                 const savedDealers = localStorage.getItem('evox_linked_dealers_v1');
                 const savedHistory = localStorage.getItem('evox_blind_history_v1');
-                const savedUrl = localStorage.getItem('evox_apps_script_url_v2');
+                const savedUrl = localStorage.getItem('evox_apps_script_url_v3');
                 const savedStockId = localStorage.getItem('evox_stock_sheet_id_v1');
                 const savedDealerId = localStorage.getItem('evox_dealer_sheet_id_v1');
                 const savedDealerTab = localStorage.getItem('evox_dealer_tab_v1');
-                const savedOrderId = localStorage.getItem('evox_order_sheet_id_v2');
-                const savedOrderTab = localStorage.getItem('evox_order_tab_v1');
+                const savedOrderId = localStorage.getItem('evox_order_sheet_id_v3');
+                const savedOrderTab = localStorage.getItem('evox_order_tab_v2');
                 const savedTab = localStorage.getItem('evox_active_sheet_tab_v1');
 
                 catalog = savedCatalog ? applySegmentFilter(JSON.parse(savedCatalog)) : [...INITIAL_CATALOG_METADATA];
@@ -1106,7 +1129,7 @@ function doPost(e) {
                 orderTabName = (savedOrderTab && savedOrderTab.trim()) ? savedOrderTab.trim() : DEFAULT_ORDER_TAB;
                 activeSheetName = savedTab || 'Dec_26';
 
-                if (!localStorage.getItem('evox_apps_script_url_v2')) {
+                if (!localStorage.getItem('evox_apps_script_url_v3')) {
                     saveState();
                 }
 
@@ -1125,12 +1148,12 @@ function doPost(e) {
                 localStorage.setItem('evox_blind_catalog_v2', JSON.stringify(catalog));
                 localStorage.setItem('evox_linked_dealers_v1', JSON.stringify(linkedDealers));
                 localStorage.setItem('evox_blind_history_v1', JSON.stringify(piHistory));
-                localStorage.setItem('evox_apps_script_url_v2', appsScriptUrl);
+                localStorage.setItem('evox_apps_script_url_v3', appsScriptUrl);
                 localStorage.setItem('evox_stock_sheet_id_v1', stockSheetId);
                 localStorage.setItem('evox_dealer_sheet_id_v1', dealerSheetId);
                 localStorage.setItem('evox_dealer_tab_v1', dealerTabName);
-                localStorage.setItem('evox_order_sheet_id_v2', orderSheetId);
-                localStorage.setItem('evox_order_tab_v1', orderTabName);
+                localStorage.setItem('evox_order_sheet_id_v3', orderSheetId);
+                localStorage.setItem('evox_order_tab_v2', orderTabName);
                 localStorage.setItem('evox_active_sheet_tab_v1', activeSheetName);
             } catch (err) {
                 console.error('Failed saving state:', err);
@@ -1287,7 +1310,26 @@ function doPost(e) {
             showToast('Google Apps Script (Code.gs) copied to clipboard!', 'success');
         }
 
-        async function refreshFromGoogleSheet(silent = false) {
+        async function syncCompletedOrdersNow() {
+            const btn = document.getElementById('sync-completed-btn');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i> Checking...`;
+                lucide.createIcons();
+            }
+            try {
+                await refreshFromGoogleSheet(false, true);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                    lucide.createIcons();
+                }
+            }
+        }
+
+        async function refreshFromGoogleSheet(silent = false, isOrderCheck = false) {
             if (!appsScriptUrl) {
                 if (!silent) openAppsScriptModal();
                 return;
@@ -1321,6 +1363,13 @@ function doPost(e) {
                     } else if (!silent) {
                         showToast('Apps Script connected, but re-deploy a New Version in Apps Script to enable multi-device log sync.', 'warning');
                     }
+                    if (Array.isArray(data.weeklyCompleted)) {
+                        weeklyCompletedWeeks = data.weeklyCompleted;
+                        totalScannedCompletedOrders = Number(data.totalScannedCompletedOrders) || 0;
+                        if (!expandedWeekKey && weeklyCompletedWeeks.length > 0) {
+                            expandedWeekKey = weeklyCompletedWeeks[0].weekKey;
+                        }
+                    }
                     if (data.nextPiNumber) {
                         const piInput = document.getElementById('pi-number');
                         if (piInput && document.activeElement !== piInput) {
@@ -1332,8 +1381,21 @@ function doPost(e) {
                     updateConnectionBadges();
                     renderAll();
                     if (!silent) {
-                        const dealerNote = linkedDealers.length > 0 ? ` & ${linkedDealers.length} dealers` : '';
-                        showToast(`Synced ${catalog.length} models${dealerNote} & ${piHistory.length} shared logs from "${activeSheetName}"!`, 'success');
+                        if (data.orderSyncError) {
+                            showToast(`SS/78 MasterSheet warning: ${data.orderSyncError} (Run authorizeAllSheetsAccess in Apps Script)`, 'warning');
+                        } else if (isOrderCheck) {
+                            const released = Number(data.completedCount) || 0;
+                            const totalCompletedLogs = piHistory.filter(h => h.status === 'COMPLETED').length;
+                            showToast(
+                                released > 0
+                                    ? `Released ${released} newly completed order(s) from SS/78 MasterSheet!`
+                                    : `Checked SS/78 MasterSheet: ${totalCompletedLogs} completed order(s) marked & released.`,
+                                'success'
+                            );
+                        } else {
+                            const dealerNote = linkedDealers.length > 0 ? ` & ${linkedDealers.length} dealers` : '';
+                            showToast(`Synced ${catalog.length} models${dealerNote} & ${piHistory.length} shared logs from "${activeSheetName}"!`, 'success');
+                        }
                     }
                 } else {
                     throw new Error(data.error || 'Could not load product list from sheet');
@@ -1672,6 +1734,7 @@ function doPost(e) {
             updateSummaryTotals();
             renderCatalogTable();
             renderHistoryLog();
+            renderWeeklyCompletedModule();
             updateKPIs();
         }
 
@@ -1877,6 +1940,66 @@ function doPost(e) {
             if (entry) {
                 openPiSlipModal(entry, false);
             }
+        }
+
+        function toggleWeekOrders(weekKey) {
+            expandedWeekKey = (expandedWeekKey === weekKey) ? null : weekKey;
+            renderWeeklyCompletedModule();
+        }
+
+        function renderWeeklyCompletedModule() {
+            const container = document.getElementById('weekly-completed-list');
+            const badge = document.getElementById('weekly-completed-total-badge');
+            if (!container || !badge) return;
+
+            badge.textContent = `${totalScannedCompletedOrders} Orders`;
+
+            if (!Array.isArray(weeklyCompletedWeeks) || weeklyCompletedWeeks.length === 0) {
+                container.innerHTML = `
+                    <div class="p-6 text-center text-xs text-slate-400">
+                        No completed orders loaded from SS/78 MasterSheet yet.<br>
+                        <span class="text-[11px]">Click <strong>Sync Completed</strong> after deploying the updated Code.gs.</span>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = weeklyCompletedWeeks.map(week => {
+                const isExpanded = expandedWeekKey === week.weekKey;
+                const ordersHtml = (week.recentOrders || []).map(o => `
+                    <div class="py-1.5 px-3 bg-slate-50 rounded-lg flex items-center justify-between gap-2 text-[11px]">
+                        <div class="min-w-0">
+                            <span class="font-bold text-slate-800 block truncate">${o.dealer}</span>
+                            <span class="text-slate-500">${o.date} • Model: <strong class="text-slate-700">${o.model}</strong></span>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="font-bold text-slate-900 block">${o.qty} EA</span>
+                            <span class="text-[10px] font-semibold text-sky-700">Rate: ${o.rate}</span>
+                        </div>
+                    </div>
+                `).join('');
+
+                return `
+                    <div class="p-3.5 transition">
+                        <button type="button" onclick="toggleWeekOrders('${week.weekKey}')"
+                            class="w-full flex items-center justify-between gap-2 text-left cursor-pointer group">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold text-slate-900 group-hover:text-sky-700">${week.weekLabel}</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-0.5">${week.orderCount} completed order(s) • Rate verified</p>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="px-2 py-0.5 rounded-md text-xs font-extrabold bg-sky-50 text-sky-700 border border-sky-200">${week.totalUnits} EA</span>
+                                <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-400"></i>
+                            </div>
+                        </button>
+                        ${isExpanded ? `<div class="mt-2.5 space-y-1.5 pt-2 border-t border-slate-100">${ordersHtml}</div>` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
         }
 
         function updateKPIs() {
